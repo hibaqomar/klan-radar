@@ -1,0 +1,16 @@
+{
+ "groups": [
+  {
+   "name": "smart-elysium",
+   "chain": "elysium",
+   "wallets": [
+    "0x64f3af4ce1f290cde41e0e22cd843f49f332c99f",
+    "0x7bc556cc4853d9b1b07c900f4c1d3e981ad2b505",
+    "0x8183d0e60e37b6fa45cfe3863a08dff587a4a19c",
+    "0xbd2f3f8f33a912b05bdcbcc0a54c6bc32c7706a2"
+   ],
+   "seeds": [],
+   "strength": null
+  }
+ ]
+}
