@@ -224,3 +224,10 @@ copytrade:                      # kopier smart wallets (kjøp OG salg) – backt
   k_values: [1, 2, 3]
   signal_window_min: 60
   seed: 7
+
+coinfeat:                       # mønstersøk på coin-nivå ved graduation (data lagres, analyse offline)
+  days_total: 14
+  sample: 1500
+  pre_txs: 200
+  entry_delay_s: 60
+  seed: 11

@@ -14,7 +14,7 @@ on:
       cmd:
         description: "research-solana, collect, collect-analyze, research (Elysium), test-telegram, discover, poll eller report"
         type: choice
-        options: [copytrade, probe-sol, research-solana, collect, collect-analyze, research, test-telegram, discover, poll, report]
+        options: [coinfeat, copytrade, probe-sol, research-solana, collect, collect-analyze, research, test-telegram, discover, poll, report]
         default: research-solana
 
 concurrency:
