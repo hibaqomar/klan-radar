@@ -29,9 +29,13 @@ class Helius:
             if wait > 0:
                 time.sleep(wait)
             self.last = time.time()
-            r = requests.post(f"{RPC}/?api-key={self.key}",
-                              json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params}, timeout=60)
-            if r.status_code == 429:
+            try:
+                r = requests.post(f"{RPC}/?api-key={self.key}",
+                                  json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params}, timeout=60)
+            except (requests.Timeout, requests.ConnectionError):
+                time.sleep(3 * (i + 1))           # transient network trouble: retry
+                continue
+            if r.status_code == 429 or r.status_code >= 500:
                 time.sleep(1.5 * (i + 1))
                 continue
             r.raise_for_status()
@@ -40,7 +44,7 @@ class Helius:
                 raise RuntimeError(f"{method}: {j['error']}")
             self.credits += cost
             return j["result"]
-        raise RuntimeError(f"{method}: rate limited")
+        raise RuntimeError(f"{method}: rate limited / timed out")
 
     # ---- history ----
     def history(self, address: str, oldest_first: bool, limit: int, gte: int | None = None,
