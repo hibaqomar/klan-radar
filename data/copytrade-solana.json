@@ -1,26 +1,68 @@
 {
  "smart": [],
  "train_stats": {
-  "8C3GmGnCgrAMYoJctB49cDTFrxePtWcpztBs4J4nGJVc": {
-   "trips": 5,
-   "closed": 5,
-   "win": 0.2,
-   "roi": -0.6713255448119209,
-   "early_in": 12
+  "Gj1mPbqdbPTKUS94xVbxfuF87uUwRWy8f6KViG9FHvY1": {
+   "trips": 24,
+   "closed": 24,
+   "win": 0.08333333333333333,
+   "roi": -0.6458654498525076,
+   "early_in": 19
   },
-  "9caEpYY98cyAvoP99d8rmbCfCDDre4n2HMXtxuUxvDKW": {
-   "trips": 26,
-   "closed": 26,
-   "win": 0.19230769230769232,
-   "roi": -0.3968394317598387,
-   "early_in": 10
+  "AcrH6NKQrwEvBfYoaSyu4rBKs8zTWHu2fn3mDrTSTakD": {
+   "trips": 23,
+   "closed": 23,
+   "win": 0.13043478260869565,
+   "roi": -0.46772980175596846,
+   "early_in": 19
+  },
+  "F2iB3YYfLxAEFPvG5oMUdHJfbWS9DqZHxi7aRN2SjZVR": {
+   "trips": 23,
+   "closed": 23,
+   "win": 0.08695652173913043,
+   "roi": -0.5230901653844435,
+   "early_in": 18
+  },
+  "8gqNE1abnZiwyRawtrKYEHyJhsbx4KxyTCvK8rLfPHzn": {
+   "trips": 24,
+   "closed": 24,
+   "win": 0.125,
+   "roi": -0.6128604947581656,
+   "early_in": 18
+  },
+  "Ar7C3hUwTiUE7D9u1TcXNJCqq6TmCF5Nye4pS7D7LqaV": {
+   "trips": 23,
+   "closed": 23,
+   "win": 0.08695652173913043,
+   "roi": -0.6288984136084861,
+   "early_in": 18
+  },
+  "6qeFUUHc68FfWpvzuxFbajfUUsA8Qiw9Jbr42yJf1yuK": {
+   "trips": 23,
+   "closed": 23,
+   "win": 0.0,
+   "roi": -0.7831175348687976,
+   "early_in": 18
+  },
+  "5ek1KmPBDqXb9c5Q53fx4qjFv1jtZWRkvp8HC84J8BRe": {
+   "trips": 23,
+   "closed": 23,
+   "win": 0.043478260869565216,
+   "roi": -0.6517164837476204,
+   "early_in": 18
+  },
+  "8C3GmGnCgrAMYoJctB49cDTFrxePtWcpztBs4J4nGJVc": {
+   "trips": 25,
+   "closed": 25,
+   "win": 0.08,
+   "roi": -0.7258121300023735,
+   "early_in": 14
   },
   "6oQen6wPGGWPQgrVMy66KEoBZ2UFQYBXH1wg5xXw88YE": {
-   "trips": 127,
-   "closed": 127,
-   "win": 0.16535433070866143,
-   "roi": -0.2266314428049745,
-   "early_in": 8
+   "trips": 93,
+   "closed": 93,
+   "win": 0.1935483870967742,
+   "roi": -0.147123606174822,
+   "early_in": 9
   }
  },
  "per_wallet_test": {},
@@ -28,12 +70,12 @@
   "n": 0
  },
  "copy_baseline": {
-  "n": 10,
+  "n": 80,
   "median": -0.9554283383325453,
-  "mean": -0.945117258659826,
+  "mean": -0.9373778028607849,
   "win": 0.0,
   "2x": 0.0,
-  "minus50": 1.0
+  "minus50": 0.9875
  },
  "by_k": {
   "1": {
@@ -46,19 +88,19 @@
    "n": 0
   }
  },
- "credits": 59580,
+ "credits": 70650,
  "log": [
-  "universe: 7836 pump.fun graduations in train window (10 days)",
-  "early buyers in 1000 graduates: 28400 wallets, 400 early in >= 3",
-  "kept wallets (txs, trades, trips) median: [500.0, 354.0, 31.0], sample [(500, 241, 8), (500, 0, 0), (500, 461, 0), (500, 161, 0), (500, 215, 107), (500, 271, 0), (500, 437, 214), (500, 362, 180)]",
-  "58 wallets kept (310 bots, 32 flippers with median hold < 30 min)",
-  "smart wallets: 0 of 3 with >= 5 train trips",
+  "universe: 7827 pump.fun graduations in train window (10 days)",
+  "early buyers in 1000 graduates: 28272 wallets, 400 early in >= 3",
+  "kept wallets (train txs, test txs, buys, sells, trips) median: [400, 400, 102, 123, 0], sample [(400, 1, 0, 0, 0), (400, 1, 154, 216, 0), (400, 400, 311, 105, 0), (400, 400, 115, 73, 66), (400, 400, 110, 78, 67), (400, 400, 102, 76, 67), (400, 400, 97, 73, 67), (400, 400, 88, 73, 68)]",
+  "29 wallets kept (332 bots, 39 flippers with median hold < 30 min)",
+  "smart wallets: 0 of 9 with >= 5 train trips",
   "TEST copy smart wallets: {'n': 0}",
-  "TEST copy other early buyers (control): {'n': 10, 'median': -0.9554283383325453, 'mean': -0.945117258659826, 'win': 0.0, '2x': 0.0, 'minus50': 1.0}",
+  "TEST copy other early buyers (control): {'n': 80, 'median': -0.9554283383325453, 'mean': -0.9373778028607849, 'win': 0.0, '2x': 0.0, 'minus50': 0.9875}",
   "TEST >= 1 smart wallets in same coin: {'n': 0}",
   "TEST >= 2 smart wallets in same coin: {'n': 0}",
   "TEST >= 3 smart wallets in same coin: {'n': 0}",
   "smart wallets with >= 3 test copies and positive median: 0 of 0",
-  "Helius credits \u2248 59580"
+  "Helius credits \u2248 70650"
  ]
 }
