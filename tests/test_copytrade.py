@@ -51,3 +51,8 @@ def test_is_bot():
     many = [tx(i * 60, {W: 0.0}, []) for i in range(200)]
     assert ct.is_bot(many, 200, 150)
     assert not ct.is_bot(many[:100], 200, 150)
+
+
+def test_big_buyers():
+    a = tx(1, {"Big": -2.0, "Small": -0.1, "Curve": 2.1}, [("Big", M, 0, 10), ("Small", M, 0, 1), ("Curve", M, 100, 89)])
+    assert ct.big_buyers([a], M, 1.0) == {"Big"}

@@ -202,16 +202,17 @@ copytrade:                      # kopier smart wallets (kjøp OG salg) – backt
   test_days: 4                  # siste 4 dager = test (de siste 24 t brukes bare til å se utfallet)
   horizon_h: 24                 # selg senest etter 24 t hvis lommeboka ikke har solgt
   grad_txs_per_day: 3000
-  sample_train_coins: 300
+  sample_train_coins: 1000
   buyer_from_min: 3             # hopp over snipere i de første minuttene
   buyer_to_min: 60
-  early_txs: 300
+  early_txs: 200
+  min_buy_sol: 1.0              # bare store kjøp (>= 1 SOL) teller
   early_first_n: 150
-  min_coin_hits: 3
-  max_candidates: 400
+  min_coin_hits: 2
+  max_candidates: 250
   wallet_txs: 400
   bot_tx_per_day: 300
-  min_sol: 0.05
+  min_sol: 0.2
   min_hold_min: 30
   min_train_trips: 5
   min_train_win: 0.5

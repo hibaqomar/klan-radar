@@ -82,6 +82,19 @@ def swap_price(tx: dict, mint: str) -> float | None:
     return statistics.median(ps) if ps else None
 
 
+def big_buyers(txs: list[dict], mint: str, min_sol: float) -> set[str]:
+    """Owners who bought `mint` paying >= min_sol SOL in one transaction."""
+    out = set()
+    for tx in txs:
+        if not sol_raw.ok(tx):
+            continue
+        d = sol_raw.balance_deltas(tx)
+        for (o, m), v in d.items():
+            if m == mint and v > 0 and -_sol_of(tx, o, d) >= min_sol:
+                out.add(o)
+    return out
+
+
 def round_trips(trades: list[tuple], min_sol: float = 0.05) -> list[dict]:
     """Per coin: first buy, first sell after it (= exit signal), own SOL in/out."""
     by: dict[str, list] = defaultdict(list)
@@ -162,7 +175,7 @@ def run(cfg: dict, key: str, log=print, helius=None) -> dict:
         except Exception as e:
             log(f"history failed {m[:8]}: {str(e)[:100]}")
             continue
-        for w in sol_raw.early_buyers_from_txs(txs, m, int(r["early_first_n"])):
+        for w in big_buyers(txs, m, float(r["min_buy_sol"])):
             hits[w].add(m)
     cands = sorted((w for w, s in hits.items() if len(s) >= int(r["min_coin_hits"])),
                    key=lambda w: -len(hits[w]))[: int(r["max_candidates"])]
