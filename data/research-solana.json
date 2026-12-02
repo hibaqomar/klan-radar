@@ -1,0 +1,93 @@
+{
+ "train_winners": 5,
+ "candidates": 0,
+ "bots": 0,
+ "smart": [],
+ "by_k": {
+  "1": {
+   "1h": {
+    "n": 0
+   },
+   "6h": {
+    "n": 0
+   },
+   "24h": {
+    "n": 0
+   },
+   "signals": 0
+  },
+  "2": {
+   "1h": {
+    "n": 0
+   },
+   "6h": {
+    "n": 0
+   },
+   "24h": {
+    "n": 0
+   },
+   "signals": 0
+  },
+  "3": {
+   "1h": {
+    "n": 0
+   },
+   "6h": {
+    "n": 0
+   },
+   "24h": {
+    "n": 0
+   },
+   "signals": 0
+  },
+  "4": {
+   "1h": {
+    "n": 0
+   },
+   "6h": {
+    "n": 0
+   },
+   "24h": {
+    "n": 0
+   },
+   "signals": 0
+  }
+ },
+ "baseline_random_launch": {
+  "1h": {
+   "n": 50,
+   "median": 0.04107120059170266,
+   "mean": 0.8749281358816139,
+   "win": 0.52,
+   "2x": 0.22,
+   "rug": 0.0
+  },
+  "6h": {
+   "n": 50,
+   "median": 8.536129791536506e-05,
+   "mean": 1.6766782089790349,
+   "win": 0.5,
+   "2x": 0.32,
+   "rug": 0.0
+  },
+  "24h": {
+   "n": 50,
+   "median": 0.152857605160873,
+   "mean": 859.4997141065155,
+   "win": 0.7,
+   "2x": 0.34,
+   "rug": 0.12
+  }
+ },
+ "log": [
+  "463 pools seen, 116 with FDV >= 1000000, 5 launched in train",
+  "early buyers of 1 winners (4 too busy to scan); 0 candidates early in >= 2",
+  "0 buys from 0 wallets (0 bots dropped)",
+  "0 smart wallets (of 0 scored)",
+  "k=1: 0 signals, 24h {'n': 0}",
+  "k=2: 0 signals, 24h {'n': 0}",
+  "k=3: 0 signals, 24h {'n': 0}",
+  "k=4: 0 signals, 24h {'n': 0}",
+  "baseline random launches 24h {'n': 50, 'median': 0.152857605160873, 'mean': 859.4997141065155, 'win': 0.7, '2x': 0.34, 'rug': 0.12}"
+ ]
+}
