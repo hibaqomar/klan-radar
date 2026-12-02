@@ -1,35 +1,32 @@
-"""Probe: can we list historical pump.fun graduations from chain (Helius), for any past window?"""
-import os, time
-from collections import Counter
-from . import sol_raw
+"""Probe: PumpSwap pool prices from reserves vs GeckoTerminal candles for a few graduations."""
+import time
+import requests
+from . import sol_raw, pumpswap
+from .copytrade_sol import MIGRATION
 
-WSOL = "So11111111111111111111111111111111111111112"
-SKIP = {WSOL, "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"}
-CANDIDATES = {"pumpfun-migration": "39azUYFWPz3VHgKCf3VChUwbpURdCHRxjWVowf5jUJjg"}
+
+def gecko_close(pool, ts):
+    try:
+        j = requests.get(f"https://api.geckoterminal.com/api/v2/networks/solana/pools/{pool}/ohlcv/minute",
+                         params={"aggregate": 15, "before_timestamp": ts + 900, "limit": 2, "currency": "token"},
+                         timeout=30).json()
+        rows = j["data"]["attributes"]["ohlcv_list"]
+        return sorted(rows)[-1][4] if rows else None
+    except Exception as e:
+        return f"err {str(e)[:40]}"
 
 
 def run(key: str, log=print):
     h = sol_raw.Helius(key)
-    now = int(time.time())
-    for name, addr in CANDIDATES.items():
-        for days_back in (5, 12):
-            gte = now - days_back * 86400
-            try:
-                txs = h.history(addr, oldest_first=True, limit=300, gte=gte, lte=gte + 6 * 3600)
-            except Exception as e:
-                log(f"{name} {days_back}d: ERROR {str(e)[:200]}")
-                continue
-            mints, progs = Counter(), Counter()
-            for tx in txs:
-                for (_, m), dv in sol_raw.balance_deltas(tx).items():
-                    if m not in SKIP and abs(dv) > 0:
-                        mints[m] += 1
-                msg = (tx.get("transaction") or {}).get("message") or {}
-                for ix in msg.get("instructions") or []:
-                    progs[ix.get("programId") or "?"] += 1
-            ts = [sol_raw.tx_time(t) for t in txs]
-            span = (max(ts) - min(ts)) / 3600 if ts else 0
-            log(f"{name} {days_back}d back: {len(txs)} txs over {span:.1f}h, {len(mints)} distinct mints, "
-                f"ok={sum(sol_raw.ok(t) for t in txs)}; top programs {progs.most_common(4)}; "
-                f"sample mints {list(mints)[:5]}")
-    log(f"gtfa={h.gtfa_ok} credits≈{h.credits}")
+    g0 = int(time.time()) - 3 * 86400
+    txs = h.history(MIGRATION, oldest_first=True, limit=200, gte=g0, lte=g0 + 3600)
+    pools = pumpswap.graduation_pools(txs)
+    log(f"{len(txs)} migration txs -> {len(pools)} (mint, pool)")
+    for m, (g, pool) in list(pools.items())[:6]:
+        line = [m[:6], pool[:6]]
+        for name, off in (("+1m", 60), ("+1h", 3600), ("+6h", 6 * 3600), ("+24h", 86400)):
+            p, t = pumpswap.pool_price(h, pool, m, g + off)
+            line.append(f"{name}: res={p} gecko={gecko_close(pool, t or g + off)}")
+            time.sleep(2.1)
+        log(" | ".join(line))
+    log(f"credits≈{h.credits}")
