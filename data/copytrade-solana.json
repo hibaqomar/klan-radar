@@ -1,0 +1,56 @@
+{
+ "smart": [],
+ "train_stats": {
+  "2kmEadyftaiyp143Kjfa5jucYohKJSsSiwC9Ge2LXZHZ": {
+   "trips": 61,
+   "closed": 56,
+   "win": 0.21311475409836064,
+   "roi": -0.20581436743224923,
+   "early_in": 9
+  },
+  "EgqG5NoKVX2crarNTEMB4xJYg81rP25jcixS7q9ayPEb": {
+   "trips": 8,
+   "closed": 8,
+   "win": 0.125,
+   "roi": -0.5353647434860445,
+   "early_in": 8
+  }
+ },
+ "per_wallet_test": {},
+ "copy_smart": {
+  "n": 0
+ },
+ "copy_baseline": {
+  "n": 16,
+  "median": -0.9171500911079288,
+  "mean": -0.6680210257021377,
+  "win": 0.1875,
+  "2x": 0.0,
+  "minus50": 0.8125
+ },
+ "by_k": {
+  "1": {
+   "n": 0
+  },
+  "2": {
+   "n": 0
+  },
+  "3": {
+   "n": 0
+  }
+ },
+ "credits": 42290,
+ "log": [
+  "universe: 7843 pump.fun graduations in train window (10 days)",
+  "early buyers in 1000 graduates: 11286 wallets, 400 early in >= 3",
+  "30 wallets kept (300 bots, 70 flippers with median hold < 30 min)",
+  "smart wallets: 0 of 2 with >= 5 train trips",
+  "TEST copy smart wallets: {'n': 0}",
+  "TEST copy other early buyers (control): {'n': 16, 'median': -0.9171500911079288, 'mean': -0.6680210257021377, 'win': 0.1875, '2x': 0.0, 'minus50': 0.8125}",
+  "TEST >= 1 smart wallets in same coin: {'n': 0}",
+  "TEST >= 2 smart wallets in same coin: {'n': 0}",
+  "TEST >= 3 smart wallets in same coin: {'n': 0}",
+  "smart wallets with >= 3 test copies and positive median: 0 of 0",
+  "Helius credits \u2248 42290"
+ ]
+}
