@@ -1,5 +1,5 @@
 {
- "train_winners": 5,
+ "train_winners": 0,
  "candidates": 0,
  "bots": 0,
  "smart": [],
@@ -55,39 +55,40 @@
  },
  "baseline_random_launch": {
   "1h": {
-   "n": 50,
-   "median": 0.04107120059170266,
-   "mean": 0.8749281358816139,
-   "win": 0.52,
-   "2x": 0.22,
-   "rug": 0.0
+   "n": 39,
+   "median": 0.09195636732041668,
+   "mean": 0.9055370053585962,
+   "win": 0.5641025641025641,
+   "2x": 0.1794871794871795,
+   "rug": 0.02564102564102564
   },
   "6h": {
-   "n": 50,
-   "median": 8.536129791536506e-05,
-   "mean": 1.6766782089790349,
-   "win": 0.5,
-   "2x": 0.32,
-   "rug": 0.0
+   "n": 39,
+   "median": 0.09195636732041668,
+   "mean": 1.1566350397097263,
+   "win": 0.5384615384615384,
+   "2x": 0.2564102564102564,
+   "rug": 0.07692307692307693
   },
   "24h": {
-   "n": 50,
-   "median": 0.152857605160873,
-   "mean": 859.4997141065155,
-   "win": 0.7,
-   "2x": 0.34,
-   "rug": 0.12
+   "n": 39,
+   "median": 0.09195636732041668,
+   "mean": 1.7364839090545323,
+   "win": 0.6410256410256411,
+   "2x": 0.2564102564102564,
+   "rug": 0.20512820512820512
   }
  },
  "log": [
-  "463 pools seen, 116 with FDV >= 1000000, 5 launched in train",
-  "early buyers of 1 winners (4 too busy to scan); 0 candidates early in >= 2",
+  "528 pools seen, 110 with FDV >= 1000000, 0 launched in train",
+  "early buyers of 0 winners (0 not reachable; oldest-first API off (fallback)); 0 candidates early in >= 2",
   "0 buys from 0 wallets (0 bots dropped)",
   "0 smart wallets (of 0 scored)",
   "k=1: 0 signals, 24h {'n': 0}",
   "k=2: 0 signals, 24h {'n': 0}",
   "k=3: 0 signals, 24h {'n': 0}",
   "k=4: 0 signals, 24h {'n': 0}",
-  "baseline random launches 24h {'n': 50, 'median': 0.152857605160873, 'mean': 859.4997141065155, 'win': 0.7, '2x': 0.34, 'rug': 0.12}"
+  "baseline random launches 24h {'n': 39, 'median': 0.09195636732041668, 'mean': 1.7364839090545323, 'win': 0.6410256410256411, '2x': 0.2564102564102564, 'rug': 0.20512820512820512} (NB: GeckoTerminal-listed coins only = survivors; optimistic)",
+  "Helius credits used ≈ 0"
  ]
 }
