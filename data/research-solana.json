@@ -55,32 +55,33 @@
  },
  "baseline_random_launch": {
   "1h": {
-   "n": 39,
-   "median": 0.09195636732041668,
-   "mean": 0.9055370053585962,
-   "win": 0.5641025641025641,
-   "2x": 0.1794871794871795,
-   "rug": 0.02564102564102564
+   "n": 27,
+   "median": 0.11501490217517962,
+   "mean": 0.7623334292452537,
+   "win": 0.6666666666666666,
+   "2x": 0.14814814814814814,
+   "rug": 0.0
   },
   "6h": {
-   "n": 39,
-   "median": 0.09195636732041668,
-   "mean": 1.1566350397097263,
-   "win": 0.5384615384615384,
-   "2x": 0.2564102564102564,
-   "rug": 0.07692307692307693
+   "n": 27,
+   "median": 0.2027428393186712,
+   "mean": 1.1515439236979716,
+   "win": 0.5925925925925926,
+   "2x": 0.25925925925925924,
+   "rug": 0.07407407407407407
   },
   "24h": {
-   "n": 39,
-   "median": 0.09195636732041668,
-   "mean": 1.7364839090545323,
-   "win": 0.6410256410256411,
-   "2x": 0.2564102564102564,
-   "rug": 0.20512820512820512
+   "n": 27,
+   "median": 0.00011100460889879038,
+   "mean": 1.2738317322959472,
+   "win": 0.5185185185185185,
+   "2x": 0.14814814814814814,
+   "rug": 0.25925925925925924
   }
  },
  "log": [
-  "528 pools seen, 110 with FDV >= 1000000, 0 launched in train",
+  "527 pools seen, 108 with FDV >= 1000000, 0 launched in train",
+  "winner ages: {'1-2d': 4, '>14d': 91, '7-14d': 1, '<1d': 9, '2-4d': 3}",
   "early buyers of 0 winners (0 not reachable; oldest-first API off (fallback)); 0 candidates early in >= 2",
   "0 buys from 0 wallets (0 bots dropped)",
   "0 smart wallets (of 0 scored)",
@@ -88,7 +89,7 @@
   "k=2: 0 signals, 24h {'n': 0}",
   "k=3: 0 signals, 24h {'n': 0}",
   "k=4: 0 signals, 24h {'n': 0}",
-  "baseline random launches 24h {'n': 39, 'median': 0.09195636732041668, 'mean': 1.7364839090545323, 'win': 0.6410256410256411, '2x': 0.2564102564102564, 'rug': 0.20512820512820512} (NB: GeckoTerminal-listed coins only = survivors; optimistic)",
+  "baseline random launches 24h {'n': 27, 'median': 0.00011100460889879038, 'mean': 1.2738317322959472, 'win': 0.5185185185185185, '2x': 0.14814814814814814, 'rug': 0.25925925925925924} (NB: GeckoTerminal-listed coins only = survivors; optimistic)",
   "Helius credits used ≈ 0"
  ]
 }
