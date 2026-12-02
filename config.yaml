@@ -154,13 +154,12 @@ research:
 
 # Solana-varianten: kjøres med cmd: research-solana (trenger HELIUS_API_KEY som GitHub-secret)
 research_solana:
-  test_start_ts: 1795305600     # 22. nov 2026 00:00 UTC: før = trening, etter = test
-  train_days: 21                # treningsperiode: 21 dager før test
+  test_days: 4                  # test = de siste 4 dagene (relativt til i dag)
+  train_days: 10                # trening = 10 dagene før det
   winner_min_fdv: 1000000       # "vinner" = minst $1M FDV
   gecko_pages: 10
   early_txs: 400                # de eldste 400 transaksjonene til en coin = "tidlig"
   early_first_n: 50
-  max_sig_pages: 60             # hopp over coins med over ~60 000 transaksjoner (for dyrt å bla til starten)
   max_buys_per_wallet: 1500     # flere kjøp enn dette i perioden = bot
   score_buys_per_wallet: 60     # maks antall kjøp som scores per lommebok i trening (tidsbruk)
   min_train_buys: 5
@@ -169,6 +168,23 @@ research_solana:
   signal_window_min: 60
   entry_delay_s: 60
   baseline_sample: 200
+
+# Fremtidstest Solana: samler nye coins hver 6. time (cmd: collect), analyseres med cmd: collect-analyze
+collect:
+  new_pool_pages: 10            # GeckoTerminal "new pools": 20 per side
+  early_max_age_h: 12           # les første kjøpere mens coinen er under 12 t gammel
+  early_txs: 200                # eldste 200 transaksjoner
+  early_first_n: 50
+  max_early_per_run: 150        # ~20 Helius-kreditter per coin
+  max_labels_per_run: 120       # prisforløp (GeckoTerminal, ~30 kall/min)
+  # analyse
+  min_coins: 600                # ingen konklusjon før minst 600 coins har både kjøpere og prisforløp
+  train_share: 0.6              # første 60 % (eldste) = trening, siste 40 % = test
+  winner_peak_x: 5              # vinner = når 5x fra pris 5 min etter lansering innen 24 t
+  min_wallet_coins: 4           # smart lommebok: tidlig i minst 4 coins i trening…
+  lift: 3                       # …og vinner-andel minst 3x så høy som snittet
+  k_values: [1, 2, 3]
+  entry_delay_s: 60
 
 helius:
   base_url: https://api.helius.xyz

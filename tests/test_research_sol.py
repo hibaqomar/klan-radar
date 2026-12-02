@@ -60,7 +60,18 @@ def fake_early(key, mint, want_txs, max_pages):
     return ["BOT"] + DUMB[:2] + (INS if c["good"] else [])
 
 
-def fake_swaps(key, w, since, until, quote, max_buys):
+class FakeHelius:
+    """Returns synthetic 'full' transactions in which the early buyers' balance of the mint goes up."""
+    gtfa_ok, credits = True, 0
+
+    def history(self, address, oldest_first, limit, gte=None, lte=None):
+        buyers = fake_early(None, address, 0, 0)
+        return [{"blockTime": COINS[address]["created"] + i, "meta": {
+            "preTokenBalances": [], "postTokenBalances": [
+                {"owner": w, "mint": address, "uiTokenAmount": {"uiAmount": 10}}]}} for i, w in enumerate(buyers)]
+
+
+def fake_swaps(h, w, since, until, quote, max_buys):
     out = []
     for m, c in COINS.items():
         ts = c["created"] + 120
@@ -77,15 +88,14 @@ def fake_swaps(key, w, since, until, quote, max_buys):
 
 def test_solana_study_end_to_end(monkeypatch):
     monkeypatch.setattr(RS, "candles", fake_candles)
-    monkeypatch.setattr(RS.solana, "early_buyers", fake_early)
     monkeypatch.setattr(RS, "wallet_swaps", fake_swaps)
     cfg = {"costs": {"fee_pct": 0.5, "slippage_pct": 2.0}, "quote_mints": [],
-           "research_solana": {"test_start_ts": SPLIT, "train_days": 21, "winner_min_fdv": 1e6, "gecko_pages": 1,
+           "research_solana": {"test_start_ts": SPLIT, "train_days": 21, "test_days": 10, "winner_min_fdv": 1e6, "gecko_pages": 1,
                                "early_txs": 400, "early_first_n": 50, "max_sig_pages": 5, "max_buys_per_wallet": 20,
                                "score_buys_per_wallet": 60, "min_train_buys": 3, "min_train_win": 0.4,
                                "k_values": [1, 3], "signal_window_min": 60, "entry_delay_s": 60,
                                "baseline_sample": 10}}
-    res = RS.run(cfg, "key", log=lambda m: None, gecko=FakeGecko())
+    res = RS.run(cfg, "key", log=lambda m: None, gecko=FakeGecko(), helius=FakeHelius())
     assert set(res["smart"]) == set(INS) and res["bots"] == 1
     k3 = res["by_k"]["3"]
     assert k3["signals"] >= 2 and k3["24h"]["median"] > 1.0

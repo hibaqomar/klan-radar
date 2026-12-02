@@ -18,7 +18,7 @@ from collections import defaultdict
 
 import requests
 
-from radar import solana
+from radar import sol_raw, solana
 from radar.research import net, pick_smart, signals, summarize
 
 GECKO = "https://api.geckoterminal.com/api/v2"
@@ -112,40 +112,23 @@ def score(cs, ts: int, horizons: dict[str, int], cost: tuple[float, float]) -> d
     return out
 
 
-def wallet_swaps(key: str, wallet: str, since: int, until: int, quote: set[str],
-                 max_buys: int, page_limit: int = 100) -> tuple[list[tuple[str, str, int]], bool]:
-    """(wallet, mint, ts) buys between since..until, newest-first pagination; (buys, is_bot)."""
-    buys, before = [], None
-    for _ in range(200):
-        params = {"api-key": key, "limit": page_limit}
-        if before:
-            params["before"] = before
-        r = requests.get(f"{solana.HELIUS_API}/v0/addresses/{wallet}/transactions", params=params, timeout=60)
-        if r.status_code == 429:
-            time.sleep(2)
-            continue
-        r.raise_for_status()
-        txs = r.json() or []
-        if not txs:
-            break
-        for tx in txs:
-            ts = int(tx.get("timestamp") or 0)
-            if since <= ts <= until:
-                for m in solana.extract_buys(tx, wallet, quote):
-                    buys.append((wallet, m, ts))
-        if len(buys) > max_buys:
-            return buys, True
-        before = txs[-1].get("signature")
-        if int(txs[-1].get("timestamp") or 0) < since:
-            break
-    return buys, False
+def wallet_swaps(h: "sol_raw.Helius", wallet: str, since: int, until: int, quote: set[str],
+                 max_buys: int) -> tuple[list[tuple[str, str, int]], bool]:
+    """(wallet, mint, ts) buys between since..until; (buys, is_bot). Uses cheap RPC history
+    (10 credits / 100 tx) instead of the Enhanced API (100 credits per call)."""
+    txs = h.history(wallet, oldest_first=False, limit=max_buys * 3, gte=since, lte=until)
+    buys = [(wallet, m, sol_raw.tx_time(tx)) for tx in txs for m in sol_raw.wallet_buys(tx, wallet, quote)]
+    return buys, len(buys) > max_buys
 
 
-def run(cfg: dict, key: str, log=print, gecko: Gecko | None = None) -> dict:
+def run(cfg: dict, key: str, log=print, gecko: Gecko | None = None, helius: "sol_raw.Helius | None" = None) -> dict:
     r = cfg["research_solana"]
     g = gecko or Gecko()
+    h = helius or sol_raw.Helius(key)
     now = int(time.time())
-    split = int(r["test_start_ts"])
+    # Windows are relative to today: GeckoTerminal only lists coins that are big NOW, so an old
+    # fixed train window finds almost no winners (first run on 2 Dec: 5 winners).
+    split = int(r.get("test_start_ts") or (now - int(r["test_days"]) * 86400))
     train_start = split - int(r["train_days"]) * 86400
     test_end = now - 86400
     H = {"1h": 3600, "6h": 6 * 3600, "24h": 86400}
@@ -160,19 +143,20 @@ def run(cfg: dict, key: str, log=print, gecko: Gecko | None = None) -> dict:
     hits: dict[str, set[str]] = defaultdict(set)
     skipped = 0
     for m in train_w:
-        buyers = solana.early_buyers(key, m, want_txs=int(r["early_txs"]), max_pages=int(r["max_sig_pages"]))
-        if buyers is None:
+        txs = h.history(m, oldest_first=True, limit=int(r["early_txs"]))
+        if not txs:
             skipped += 1
             continue
-        for w in buyers[: int(r["early_first_n"])]:
+        for w in sol_raw.early_buyers_from_txs(txs, m, int(r["early_first_n"])):
             hits[w].add(m)
     cands = [w for w, s in hits.items() if len(s) >= 2]
-    log(f"early buyers of {len(train_w) - skipped} winners ({skipped} too busy to scan); "
+    log(f"early buyers of {len(train_w) - skipped} winners ({skipped} not reachable; "
+        f"oldest-first API {'on' if h.gtfa_ok else 'off (fallback)'}); "
         f"{len(cands)} candidates early in >= 2")
 
     buys, bots = [], set()
     for w in cands:
-        b, is_bot = wallet_swaps(key, w, train_start, test_end, quote, int(r["max_buys_per_wallet"]))
+        b, is_bot = wallet_swaps(h, w, train_start, test_end, quote, int(r["max_buys_per_wallet"]))
         if is_bot:
             bots.add(w)
         else:
@@ -226,5 +210,7 @@ def run(cfg: dict, key: str, log=print, gecko: Gecko | None = None) -> dict:
     sample = rnd.sample(test_launch, min(int(r["baseline_sample"]), len(test_launch)))
     base = [score(cs_for(m, pools[m]["created"]), pools[m]["created"] + 600, H, cost) for m in sample]
     res["baseline_random_launch"] = {h: summarize(base, h) for h in H}
-    log(f"baseline random launches 24h {res['baseline_random_launch']['24h']}")
+    log(f"baseline random launches 24h {res['baseline_random_launch']['24h']} "
+        f"(NB: GeckoTerminal-listed coins only = survivors; optimistic)")
+    log(f"Helius credits used ≈ {h.credits}")
     return res

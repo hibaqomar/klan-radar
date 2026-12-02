@@ -466,9 +466,40 @@ def run_research(cfg: dict, solana_chain: bool = False) -> dict:
     return res
 
 
+def run_collect(cfg: dict, analyze_only: bool = False) -> dict:
+    from radar import collector, research_sol, sol_raw
+    f = DATA / "universe-solana.json"
+    u = load_json(f, {"pools": {}})
+    if not analyze_only:
+        key = os.environ.get("HELIUS_API_KEY")
+        if not key:
+            sys.exit("Mangler HELIUS_API_KEY (GitHub-secret i dette repoet).")
+        collector.collect(u, research_sol.Gecko(), sol_raw.Helius(key), cfg)
+        save_json(f, u)
+    res = collector.analyze(u, cfg)
+    save_json(DATA / "collect-analysis.json", res)
+    if not res["ready"]:
+        print(f"Samler fortsatt: {res['coins']}/{res['need']} coins med kjøpere og prisforløp.")
+    if analyze_only or res["ready"]:
+        fmt = lambda v: (f"{v['signals']} signaler, vinner-andel {v['hit_peak'] * 100:.0f} %, median 24 t "
+                         f"{v['median_24h'] * 100:+.0f} %") if v.get("signals") else "0 signaler"
+        lines = ["🧪 KLAN-RADAR fremtidstest (Solana)"]
+        if res["ready"]:
+            b = res["baseline_test"]
+            lines += [f"Coins: {res['coins']} (trening {res['train']}, test {res['test']}), "
+                      f"smarte lommebøker: {len(res['smart'])}",
+                      *[f"k={k}: {fmt(v)}" for k, v in res["by_k"].items()],
+                      f"Alle test-coins: vinner-andel {b['hit_peak'] * 100:.0f} %, median 24 t "
+                      f"{(b['median_24h'] or 0) * 100:+.0f} %"]
+        else:
+            lines.append(f"Samler fortsatt: {res['coins']}/{res['need']} coins.")
+        telegram.send("\n".join(lines))
+    return res
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["poll", "loop", "report", "discover", "research", "research-solana", "test-telegram"])
+    ap.add_argument("cmd", choices=["poll", "loop", "report", "discover", "research", "research-solana", "collect", "collect-analyze", "test-telegram"])
     ap.add_argument("--every", type=int, default=60, help="sekunder mellom runder (loop)")
     args = ap.parse_args()
     cfg = load_cfg()
@@ -489,6 +520,8 @@ def main() -> None:
         run_research(cfg)
     elif args.cmd == "research-solana":
         run_research(cfg, solana_chain=True)
+    elif args.cmd in ("collect", "collect-analyze"):
+        run_collect(cfg, analyze_only=args.cmd == "collect-analyze")
     else:
         ok = telegram.send("✅ KLAN-RADAR er koblet til Telegram.")
         sys.exit(0 if ok else 1)

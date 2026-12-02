@@ -7,12 +7,14 @@ on:
   #   - cron: "*/5 * * * *"   # måler hvert 5. minutt
   #   - cron: "0 7 * * *"     # daglig rapport 08:00 norsk vintertid
   #   - cron: "30 5 * * *"    # gruppe-finner 06:30 norsk tid
+  schedule:
+    - cron: "17 */6 * * *"      # fremtidstest: samle nye Solana-coins hver 6. time (~8 min per kjøring)
   workflow_dispatch:
     inputs:
       cmd:
-        description: "research-solana, research (Elysium), test-telegram, discover, poll eller report"
+        description: "research-solana, collect, collect-analyze, research (Elysium), test-telegram, discover, poll eller report"
         type: choice
-        options: [research-solana, research, test-telegram, discover, poll, report]
+        options: [research-solana, collect, collect-analyze, research, test-telegram, discover, poll, report]
         default: research-solana
 
 concurrency:
@@ -47,6 +49,7 @@ jobs:
         id: pick
         run: |
           case "${{ github.event.schedule }}" in
+            "17 */6 * * *") echo "cmd=collect" >> "$GITHUB_OUTPUT" ;;
             "0 7 * * *")  echo "cmd=report"   >> "$GITHUB_OUTPUT" ;;
             "30 5 * * *") echo "cmd=discover" >> "$GITHUB_OUTPUT" ;;
             "")           echo "cmd=${{ github.event.inputs.cmd || 'poll' }}" >> "$GITHUB_OUTPUT" ;;

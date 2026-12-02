@@ -61,6 +61,15 @@ Begge gjør det samme:
 Resultatet kommer på Telegram og i `data/research-<kjede>.json`. Lommebøkene som består, følges automatisk av radaren som gruppen `smart-<kjede>`.
 En kjøring kan ta 1–4 timer, fordi API-ene har hastighetsgrenser.
 
+## Fremtidstest på Solana (kjører automatisk hver 6. time)
+
+`collect` registrerer nye Solana-coins fra GeckoTerminal, både vinnere og tapere. Den gjør tre ting:
+- lagrer de første kjøperne mens coinen er fersk
+- fører prisforløpet de første 24 timene
+- tar med coins som dør, så resultatet ikke bare bygger på de som overlevde
+
+Når det finnes minst 600 coins med data (om rundt 1–2 uker), kjører du `collect-analyze`. Den finner lommebøker i den eldste delen av dataene og tester dem på den nyeste. Kostnad: rundt 8 GitHub-minutter og noen tusen Helius-kreditter per kjøring.
+
 ## Gi gruppe-finneren gode vinnere
 
 Gruppe-finneren blir bare så god som vinnerne den får:
