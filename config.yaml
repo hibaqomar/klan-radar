@@ -1,0 +1,182 @@
+# ============================================================
+#  KLAN-RADAR v2 – innstillinger
+#  Les som vanlig tekst. Endre bare det du vil justere.
+# ============================================================
+
+# ------------------------------------------------------------
+# KJEDER. Slå av/på med enabled. EVM-kjeder trenger en RPC-adresse
+# (lagres som GitHub Secret – navnet står i rpc_env).
+# Tips: én gratis Alchemy-nøkkel dekker Elysium, Robinhood, Base og BNB.
+# ------------------------------------------------------------
+chains:
+  solana:
+    enabled: true
+    kind: solana
+    dexscreener: solana
+    geckoterminal: solana        # brukes av gruppe-finneren
+  elysium:
+    enabled: true
+    kind: evm
+    chain_id: 99901
+    rpc_env: ELYSIUM_RPC_URL
+    rpc_default: https://rpc.elysium.kinetiq.xyz   # gratis offentlig node (testet 1. des)
+    max_log_range: 200000        # Elysium-noden begrenser antall logger (10 000), ikke blokker
+    dexscreener: elysium
+    geckoterminal: elysium       # bekreftet 1. des
+    goplus: null                 # GoPlus dekker trolig ikke Elysium ennå
+  robinhood:
+    enabled: true
+    kind: evm
+    chain_id: 4663
+    rpc_env: ROBINHOOD_RPC_URL
+    rpc_default: https://rpc.mainnet.chain.robinhood.com   # offentlig, testet 1. des
+    max_log_range: 50000
+    dexscreener: robinhood       # bekreftet 1. des
+    geckoterminal: robinhood
+    goplus: null
+  base:
+    enabled: false
+    kind: evm
+    chain_id: 8453
+    rpc_env: BASE_RPC_URL
+    rpc_default: https://mainnet.base.org
+    max_log_range: 2000
+    dexscreener: base
+    geckoterminal: base
+    goplus: 8453
+  bsc:
+    enabled: false
+    kind: evm
+    chain_id: 56
+    rpc_env: BSC_RPC_URL
+    rpc_default: https://bsc-dataseed.bnbchain.org
+    max_log_range: 2000
+    dexscreener: bsc
+    geckoterminal: bsc
+    goplus: 56
+
+# ------------------------------------------------------------
+# CLANS: navn -> lommebøker. Solana-adresser og 0x-adresser kan blandes;
+# en 0x-adresse følges på alle EVM-kjedene over.
+# Grupper fra gruppe-finneren legges til automatisk (se discover).
+# ------------------------------------------------------------
+clans:
+  # Fra Fomo (BSO, #1 clan), funnet ved å matche beholdning mot on-chain-eiere.
+  BSO:
+    - DAgjN2G1G66X2snw46E6RxErfkqAamZH668byZxckmtd   # babycakez   (4/4)
+    - Gchh6bG7gqr14mjbKqUUA1qPSEdtHwYhUEwKrnSVeem6   # pianches    (3/3)
+    - Bw7kfo8A4zBGk3eHgtGftggwD3rt7VZcYCqLPf1jcKzt   # wenmoonler  (3/3)
+    - H6FrhsJwuA4czEwzZWtZQm582RPuWBCLwxHWSfTVCNzg   # steph_2441  (2/3)
+    - 8nHLEkfNNLevhH3kDdek996FMxtao2GUjm1AS4XFYLvL   # SheNonSlip  (2/3)
+    - CvdgzeDC31MUoHpkCFcnNgxUt1pFZf1fYcAZGGfeehq3   # BatmanOnTren (1/1 – svakere)
+  CosaNostra:
+    - 3ctCh8gMEGJyMJ4LJVE4ba4TJhxsz66XojUUBRdVc7Lu   # RustyR      (3/3)
+
+# ------------------------------------------------------------
+# NÅR SKAL DET KOMME ET VARSEL?
+# ------------------------------------------------------------
+signal:
+  window_minutes: 60          # kjøpene må skje innenfor 60 minutter
+  min_wallets_same_clan: 3    # varsel: minst 3 i SAMME gruppe kjøper samme coin
+  min_clans: 2                # ...eller minst 2 ULIKE grupper kjøper samme coin
+  min_total_wallets: 3        #    (og da minst 3 lommebøker totalt)
+  cooldown_hours: 24          # maks ett varsel per coin per døgn
+  ignore_symbols: [SOL, WSOL, USDC, USDT, USDT0, USDe, USD1, ETH, WETH, HYPE, WHYPE, BNB, WBNB, BTC, WBTC, cbBTC]
+
+# ------------------------------------------------------------
+# SCAM-FILTER. Rødt = ingen varsel (men måles likevel, så du ser om filteret treffer).
+# ------------------------------------------------------------
+safety:
+  min_liquidity_usd: 20000    # under dette = rødt
+  min_liq_to_fdv: 0.02        # likviditet under 2 % av FDV = gult
+  young_minutes: 15           # yngre par enn dette = gult
+  pumped_h1_pct: 300          # allerede +300 % siste time = gult
+  alert_on_red: false         # sett true hvis du vil ha varsel også på røde (merket)
+
+# ------------------------------------------------------------
+# KOSTNADER (brukes når resultatet regnes ut)
+# ------------------------------------------------------------
+costs:
+  fee_pct: 0.5                # gebyr per handel (både kjøp og salg)
+  slippage_pct: 2.0           # ANSLAG på slippage per handel – juster etter erfaring
+
+# ------------------------------------------------------------
+# MÅLING
+# ------------------------------------------------------------
+measure:
+  horizons_hours: [1, 24, 168]
+  min_alerts_before_verdict: 30
+
+# ------------------------------------------------------------
+# GRUPPE-FINNER: lager egne "clans" av lommebøker som gang på gang
+# kjøpte de samme vinnercoinene tidlig.
+# ------------------------------------------------------------
+discover:
+  use_discovered_groups: true # grupper fra data/groups.json følges automatisk
+  auto_seeds: true            # hent vinnere fra GeckoTerminal trending (der kjeden støttes)
+  min_gain_pct: 100           # en "vinner" har steget minst 100 % siste døgn
+  min_liquidity_usd: 50000
+  seed_tokens:                # egne vinnere: "solana:MINT" eller "elysium:0x..." (flere = bedre grupper)
+    - "elysium:0xbb5629257e6A28Fe3dbd8f9eB032129FE238d7b6"   # LONGCAT (+249 % på 24 t, 1. des)
+    - "elysium:0x063F7Cc5339f92a5FD7BaF3D22233044FdA1F327"   # MONTRA (lansert 10. nov)
+  first_n_buyers: 50          # de første 50 kjøperne regnes som "tidlige"
+  min_hits: 2                 # lommebok må være tidlig i minst 2 vinnere
+  min_common: 2               # to lommebøker må dele minst 2 vinnere for å kobles
+  min_group: 3                # en gruppe har minst 3 lommebøker
+  evm_window_blocks: 20000    # hvor mange blokker etter lansering som telles (Elysium: ~30–60 min)
+  solana_max_pages: 5         # hopp over coins med over ~5000 transaksjoner (for dyrt å skanne)
+
+# ------------------------------------------------------------
+# RESEARCH: backtest som tester om "smarte tidligkjøpere" faktisk treffer.
+# Kjøres manuelt: Actions → klan-radar → Run workflow → cmd: research
+# (Verdiene under er funnet on-chain 1. des 2026 for Elysium.)
+# ------------------------------------------------------------
+research:
+  chain: elysium
+  rpc_default: https://rpc.elysium.kinetiq.xyz        # gratis, tillater store logg-spørringer
+  max_log_range: 1000000
+  seconds_per_block: 0.1013
+  pool_manager: "0xe2e105d3f7209a9da11f83ccf3e7398a753823f1"   # Uniswap v4 PoolManager (alle coins handles her)
+  quote_tokens: ["0xe45a355d9e9cad2ad85f2d03e3ee3102a036acf0", "0x0000000000000000000000000000000000000000"]
+  routers: ["0xc39f7e7ea5f6b65a384e76cc6225f9b5a872fbc5", "0x0729e2a4716d9f7dd17858d5d504426d228697f7"]   # Fomo-rutere (funnet 2. des)
+  geckoterminal: elysium
+  test_start_ts: 1795305600     # 22. nov 2026 00:00 UTC: alt før = trening, alt etter = test
+  winner_min_fdv: 250000        # "vinner" = minst $250k FDV (på $1M fantes bare 16 på Elysium)
+  early_minutes: 10             # tidlig = de første 10 minuttene etter lansering
+  early_first_n: 50
+  max_buys_per_wallet: 3000     # flere kjøp enn dette = bot
+  min_train_buys: 5             # smart lommebok: minst 5 kjøp i treningsperioden
+  min_train_win: 0.4            # ...minst 40 % av kjøpene i pluss etter 24 t (etter kostnader)
+  k_values: [1, 2, 3, 4]        # test signal ved 1, 2, 3 og 4 smarte kjøpere
+  signal_window_min: 60
+  entry_delay_s: 60             # du kommer inn 60 s etter signalet
+  baseline_sample: 300          # tilfeldige lanseringer som sammenligning
+
+# Solana-varianten: kjøres med cmd: research-solana (trenger HELIUS_API_KEY som GitHub-secret)
+research_solana:
+  test_start_ts: 1795305600     # 22. nov 2026 00:00 UTC: før = trening, etter = test
+  train_days: 21                # treningsperiode: 21 dager før test
+  winner_min_fdv: 1000000       # "vinner" = minst $1M FDV
+  gecko_pages: 10
+  early_txs: 400                # de eldste 400 transaksjonene til en coin = "tidlig"
+  early_first_n: 50
+  max_sig_pages: 60             # hopp over coins med over ~60 000 transaksjoner (for dyrt å bla til starten)
+  max_buys_per_wallet: 1500     # flere kjøp enn dette i perioden = bot
+  score_buys_per_wallet: 60     # maks antall kjøp som scores per lommebok i trening (tidsbruk)
+  min_train_buys: 5
+  min_train_win: 0.4
+  k_values: [1, 2, 3, 4]
+  signal_window_min: 60
+  entry_delay_s: 60
+  baseline_sample: 200
+
+helius:
+  base_url: https://api.helius.xyz
+  tx_per_wallet: 50
+
+quote_mints:                  # Solana-mynter som regnes som "betaling"
+  - So11111111111111111111111111111111111111112   # wSOL
+  - EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v  # USDC
+  - Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB  # USDT
+
+ignore_mints: []              # "chain:token" du aldri vil ha varsel om
