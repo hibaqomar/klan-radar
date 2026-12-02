@@ -499,7 +499,7 @@ def run_collect(cfg: dict, analyze_only: bool = False) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["poll", "loop", "report", "discover", "research", "research-solana", "collect", "collect-analyze", "test-telegram", "probe-sol"])
+    ap.add_argument("cmd", choices=["poll", "loop", "report", "discover", "research", "research-solana", "collect", "collect-analyze", "test-telegram", "probe-sol", "copytrade"])
     ap.add_argument("--every", type=int, default=60, help="sekunder mellom runder (loop)")
     args = ap.parse_args()
     cfg = load_cfg()
@@ -518,6 +518,15 @@ def main() -> None:
         run_discover(cfg)
     elif args.cmd == "research":
         run_research(cfg)
+    elif args.cmd == "copytrade":
+        from radar import copytrade_sol
+        lines = []
+        def log(m):
+            print(m, flush=True); lines.append(m)
+        res = copytrade_sol.run(cfg, os.environ["HELIUS_API_KEY"], log)
+        res["log"] = lines
+        Path("data").mkdir(exist_ok=True)
+        Path("data/copytrade-solana.json").write_text(json.dumps(res, indent=1))
     elif args.cmd == "probe-sol":
         from radar import probe_sol
         probe_sol.run(os.environ["HELIUS_API_KEY"])

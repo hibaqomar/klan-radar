@@ -196,3 +196,28 @@ quote_mints:                  # Solana-mynter som regnes som "betaling"
   - Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB  # USDT
 
 ignore_mints: []              # "chain:token" du aldri vil ha varsel om
+
+copytrade:                      # kopier smart wallets (kjøp OG salg) – backtest på pump.fun-graduations
+  days_total: 14
+  test_days: 4                  # siste 4 dager = test (de siste 24 t brukes bare til å se utfallet)
+  horizon_h: 24                 # selg senest etter 24 t hvis lommeboka ikke har solgt
+  grad_txs_per_day: 3000
+  sample_train_coins: 1000
+  early_txs: 200
+  early_first_n: 40
+  min_coin_hits: 3
+  max_candidates: 400
+  wallet_txs: 500
+  bot_tx_per_day: 150
+  min_sol: 0.05
+  min_hold_min: 30
+  min_train_trips: 5
+  min_train_win: 0.5
+  min_train_roi: 0.2
+  entry_delay_s: 60
+  exit_delay_s: 60
+  max_test_copies_per_wallet: 20
+  baseline_wallets: 60
+  k_values: [1, 2, 3]
+  signal_window_min: 60
+  seed: 7
