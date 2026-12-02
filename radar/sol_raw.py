@@ -65,7 +65,7 @@ class Helius:
         while len(out) < limit:
             opts = {"transactionDetails": "full", "sortOrder": "asc" if oldest_first else "desc",
                     "limit": min(100, limit - len(out)), "encoding": "jsonParsed",
-                    "maxSupportedTransactionVersion": 0}
+                    "maxSupportedTransactionVersion": 1}
             flt = {}
             if gte or lte:
                 flt["blockTime"] = {k: v for k, v in (("gte", gte), ("lte", lte)) if v}
@@ -106,7 +106,7 @@ class Helius:
         sigs = list(reversed(sigs))[:limit] if oldest_first else sigs[:limit]
         out = []
         for s in sigs:
-            tx = self.call("getTransaction", [s, {"encoding": "jsonParsed", "maxSupportedTransactionVersion": 0}])
+            tx = self.call("getTransaction", [s, {"encoding": "jsonParsed", "maxSupportedTransactionVersion": 1}])
             if tx:
                 out.append(tx)
         return out

@@ -61,7 +61,7 @@ Begge gjør det samme:
 Resultatet kommer på Telegram og i `data/research-<kjede>.json`. Lommebøkene som består, følges automatisk av radaren som gruppen `smart-<kjede>`.
 En kjøring kan ta 1–4 timer, fordi API-ene har hastighetsgrenser.
 
-## Fremtidstest på Solana (kjører automatisk hver 6. time)
+## Fremtidstest på Solana (kjører automatisk hver 3. time)
 
 `collect` registrerer nye Solana-coins fra GeckoTerminal, både vinnere og tapere. Den gjør tre ting:
 - lagrer de første kjøperne mens coinen er fersk

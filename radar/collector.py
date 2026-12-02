@@ -63,7 +63,8 @@ def collect(u: dict, g: Gecko, h: sol_raw.Helius, cfg: dict, now: int | None = N
             p["early"] = None
 
     # price path for the first 24 h, once a coin is old enough
-    todo = [m for m, p in pools.items() if "path" not in p and now - p["created"] >= 26 * 3600]
+    # only coins with buyers are useful for the test (they also form the baseline)
+    todo = [m for m, p in pools.items() if "path" not in p and p.get("early") and now - p["created"] >= 26 * 3600]
     done_p = 0
     for m in todo[: int(c["max_labels_per_run"])]:
         p = pools[m]

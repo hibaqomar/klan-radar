@@ -8,7 +8,7 @@ on:
   #   - cron: "0 7 * * *"     # daglig rapport 08:00 norsk vintertid
   #   - cron: "30 5 * * *"    # gruppe-finner 06:30 norsk tid
   schedule:
-    - cron: "17 */6 * * *"      # fremtidstest: samle nye Solana-coins hver 6. time (~8 min per kjøring)
+    - cron: "17 */3 * * *"      # fremtidstest: samle nye Solana-coins hver 3. time (~5 min per kjøring)
   workflow_dispatch:
     inputs:
       cmd:
@@ -49,7 +49,7 @@ jobs:
         id: pick
         run: |
           case "${{ github.event.schedule }}" in
-            "17 */6 * * *") echo "cmd=collect" >> "$GITHUB_OUTPUT" ;;
+            "17 */3 * * *") echo "cmd=collect" >> "$GITHUB_OUTPUT" ;;
             "0 7 * * *")  echo "cmd=report"   >> "$GITHUB_OUTPUT" ;;
             "30 5 * * *") echo "cmd=discover" >> "$GITHUB_OUTPUT" ;;
             "")           echo "cmd=${{ github.event.inputs.cmd || 'poll' }}" >> "$GITHUB_OUTPUT" ;;

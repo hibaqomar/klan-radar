@@ -169,7 +169,7 @@ research_solana:
   entry_delay_s: 60
   baseline_sample: 200
 
-# Fremtidstest Solana: samler nye coins hver 6. time (cmd: collect), analyseres med cmd: collect-analyze
+# Fremtidstest Solana: samler nye coins hver 3. time (cmd: collect), analyseres med cmd: collect-analyze
 collect:
   new_pool_pages: 10            # GeckoTerminal "new pools": 20 per side
   early_max_age_h: 12           # les første kjøpere mens coinen er under 12 t gammel
