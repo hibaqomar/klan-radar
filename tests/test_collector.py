@@ -97,4 +97,7 @@ def test_collect_registers_buyers_and_paths(monkeypatch):
     u = collector.collect({"pools": {}}, G(), H(), cfg, now=NOW, log=lambda m: None)
     p0, p1 = u["pools"]["M0"], u["pools"]["M1"]
     assert p0["early"] == [["A", NOW - 3500]] and "path" not in p0          # young: buyers, no path yet
-    assert p1["early"] is None and len(p1["path"]) > 20                     # old: path, too late for buyers
+    assert p1["early"] is None and "path" not in p1                         # old without buyers: not worth a path
+    u["pools"]["M1"]["early"] = [["A", NOW - 30 * 3600]]                    # old coin WITH buyers gets a path
+    u = collector.collect(u, G(), H(), cfg, now=NOW, log=lambda m: None)
+    assert len(u["pools"]["M1"]["path"]) > 20
