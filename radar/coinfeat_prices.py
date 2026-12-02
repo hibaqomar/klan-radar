@@ -55,13 +55,20 @@ def outcome(g, mint, grad):
     return out
 
 
-def run(log=print, path="data/coinfeat-solana.json"):
+def run(log=print, path="data/coinfeat-solana.json", budget_min: float = 280):
+    """Resumable: rows already tried are skipped; stops before the job timeout so the
+    workflow's save step still commits the progress."""
+    import time
+    t_end = time.time() + budget_min * 60
     data = json.loads(Path(path).read_text())
     g = Gecko(pause=2.1)
     done = 0
     for i, r in enumerate(data["rows"]):
-        if r.get("src") == "gecko":
+        if r.get("src") in ("gecko", "none"):
             continue
+        if time.time() > t_end:
+            log("time budget reached – saving progress, run again to continue")
+            break
         try:
             o = outcome(g, r["mint"], r["grad"])
         except Exception as e:
