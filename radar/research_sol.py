@@ -139,11 +139,20 @@ def run(cfg: dict, key: str, log=print, gecko: Gecko | None = None, helius: "sol
     win = {m: p for m, p in pools.items() if p["fdv"] >= float(r["winner_min_fdv"])}
     train_w = [m for m, p in win.items() if train_start <= p["created"] < split - 86400]
     log(f"{len(pools)} pools seen, {len(win)} with FDV >= {r['winner_min_fdv']}, {len(train_w)} launched in train")
+    ages = defaultdict(int)
+    for p in win.values():
+        d = (now - p["created"]) / 86400
+        ages["<1d" if d < 1 else "1-2d" if d < 2 else "2-4d" if d < 4 else "4-7d" if d < 7 else "7-14d" if d < 14 else ">14d"] += 1
+    log(f"winner ages: {dict(ages)}")
 
     hits: dict[str, set[str]] = defaultdict(set)
     skipped = 0
     for m in train_w:
-        txs = h.history(m, oldest_first=True, limit=int(r["early_txs"]))
+        try:
+            txs = h.history(m, oldest_first=True, limit=int(r["early_txs"]))
+        except Exception as e:  # one bad coin must not kill the run
+            log(f"history failed for {m[:8]}: {str(e)[:120]}")
+            txs = None
         if not txs:
             skipped += 1
             continue
@@ -156,7 +165,11 @@ def run(cfg: dict, key: str, log=print, gecko: Gecko | None = None, helius: "sol
 
     buys, bots = [], set()
     for w in cands:
-        b, is_bot = wallet_swaps(h, w, train_start, test_end, quote, int(r["max_buys_per_wallet"]))
+        try:
+            b, is_bot = wallet_swaps(h, w, train_start, test_end, quote, int(r["max_buys_per_wallet"]))
+        except Exception as e:
+            log(f"wallet history failed for {w[:8]}: {str(e)[:120]}")
+            continue
         if is_bot:
             bots.add(w)
         else:

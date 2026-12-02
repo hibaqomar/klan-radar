@@ -154,8 +154,8 @@ research:
 
 # Solana-varianten: kjøres med cmd: research-solana (trenger HELIUS_API_KEY som GitHub-secret)
 research_solana:
-  test_days: 4                  # test = de siste 4 dagene (relativt til i dag)
-  train_days: 10                # trening = 10 dagene før det
+  test_days: 2                  # test = de siste 2 dagene (relativt til i dag)
+  train_days: 3                # trening = 3 dagene før det (Gecko lister få eldre vinnere)
   winner_min_fdv: 1000000       # "vinner" = minst $1M FDV
   gecko_pages: 10
   early_txs: 400                # de eldste 400 transaksjonene til en coin = "tidlig"
