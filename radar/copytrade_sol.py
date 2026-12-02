@@ -153,7 +153,12 @@ def run(cfg: dict, key: str, log=print, helius=None) -> dict:
     hits: dict[str, set] = defaultdict(set)
     for m in sample:
         try:
-            txs = h.history(m, oldest_first=True, limit=int(r["early_txs"]))
+            first = h.history(m, oldest_first=True, limit=1)
+            if not first:
+                continue
+            launch = sol_raw.tx_time(first[0])
+            lo, hi = launch + int(r["buyer_from_min"]) * 60, launch + int(r["buyer_to_min"]) * 60
+            txs = h.history(m, oldest_first=True, limit=int(r["early_txs"]), gte=lo, lte=hi)
         except Exception as e:
             log(f"history failed {m[:8]}: {str(e)[:100]}")
             continue
@@ -166,6 +171,7 @@ def run(cfg: dict, key: str, log=print, helius=None) -> dict:
     # 3. full trade history per candidate
     trips: dict[str, list] = {}
     bots = flippers = 0
+    diag = []
     lim = int(r["wallet_txs"])
     for w in cands:
         try:
@@ -183,6 +189,10 @@ def run(cfg: dict, key: str, log=print, helius=None) -> dict:
             flippers += 1
             continue
         trips[w] = rt
+        diag.append((len(txs), len(tr), len(rt)))
+    if diag:
+        log("kept wallets (txs, trades, trips) median: "
+            f"{[statistics.median(x[i] for x in diag) for i in range(3)]}, sample {diag[:8]}")
     log(f"{len(trips)} wallets kept ({bots} bots, {flippers} flippers with median hold < {r['min_hold_min']} min)")
 
     # smart = profitable on own closed train trips

@@ -203,12 +203,14 @@ copytrade:                      # kopier smart wallets (kjøp OG salg) – backt
   horizon_h: 24                 # selg senest etter 24 t hvis lommeboka ikke har solgt
   grad_txs_per_day: 3000
   sample_train_coins: 1000
-  early_txs: 200
-  early_first_n: 40
+  buyer_from_min: 3             # hopp over snipere i de første minuttene
+  buyer_to_min: 60
+  early_txs: 300
+  early_first_n: 150
   min_coin_hits: 3
   max_candidates: 400
   wallet_txs: 500
-  bot_tx_per_day: 150
+  bot_tx_per_day: 300
   min_sol: 0.05
   min_hold_min: 30
   min_train_trips: 5
