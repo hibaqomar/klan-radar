@@ -175,11 +175,21 @@ def run(cfg: dict, key: str, log=print, helius=None) -> dict:
     lim = int(r["wallet_txs"])
     for w in cands:
         try:
-            txs = h.history(w, oldest_first=False, limit=lim, gte=start, lte=now)
+            # train and test read separately: active wallets fill `lim` in a day or two
+            tr_txs = h.history(w, oldest_first=False, limit=lim, gte=start, lte=split)
+            te_txs = h.history(w, oldest_first=False, limit=lim, gte=split - horizon, lte=now)
         except Exception as e:
             log(f"wallet failed {w[:8]}: {str(e)[:100]}")
             continue
-        if is_bot(txs, lim, float(r["bot_tx_per_day"])):
+        seen_sig = set()
+        txs = []
+        for t_ in tr_txs + te_txs:
+            sig = ((t_.get("transaction") or {}).get("signatures") or [None])[0]
+            if sig and sig in seen_sig:
+                continue
+            seen_sig.add(sig)
+            txs.append(t_)
+        if is_bot(tr_txs, lim, float(r["bot_tx_per_day"])) or is_bot(te_txs, lim, float(r["bot_tx_per_day"])):
             bots += 1
             continue
         tr = [x for tx in txs for x in wallet_trades(tx, w)]
@@ -189,10 +199,10 @@ def run(cfg: dict, key: str, log=print, helius=None) -> dict:
             flippers += 1
             continue
         trips[w] = rt
-        diag.append((len(txs), len(tr), len(rt)))
+        diag.append((len(tr_txs), len(te_txs), sum(x[2] == "buy" for x in tr), sum(x[2] == "sell" for x in tr), len(rt)))
     if diag:
-        log("kept wallets (txs, trades, trips) median: "
-            f"{[statistics.median(x[i] for x in diag) for i in range(3)]}, sample {diag[:8]}")
+        log("kept wallets (train txs, test txs, buys, sells, trips) median: "
+            f"{[statistics.median(x[i] for x in diag) for i in range(5)]}, sample {diag[:8]}")
     log(f"{len(trips)} wallets kept ({bots} bots, {flippers} flippers with median hold < {r['min_hold_min']} min)")
 
     # smart = profitable on own closed train trips

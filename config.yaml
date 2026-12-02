@@ -209,7 +209,7 @@ copytrade:                      # kopier smart wallets (kjøp OG salg) – backt
   early_first_n: 150
   min_coin_hits: 3
   max_candidates: 400
-  wallet_txs: 500
+  wallet_txs: 400
   bot_tx_per_day: 300
   min_sol: 0.05
   min_hold_min: 30
