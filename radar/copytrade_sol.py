@@ -177,8 +177,9 @@ def run(cfg: dict, key: str, log=print, helius=None) -> dict:
             continue
         for w in big_buyers(txs, m, float(r["min_buy_sol"])):
             hits[w].add(m)
-    cands = sorted((w for w, s in hits.items() if len(s) >= int(r["min_coin_hits"])),
-                   key=lambda w: -len(hits[w]))[: int(r["max_candidates"])]
+    pool = [w for w, s in hits.items() if len(s) >= int(r["min_coin_hits"])]
+    rng.shuffle(pool)                      # random sample, then repeat buyers first
+    cands = sorted(pool[: int(r["max_candidates"]) * 3], key=lambda w: -len(hits[w]))[: int(r["max_candidates"])]
     log(f"early buyers in {len(sample)} graduates: {len(hits)} wallets, {len(cands)} early in >= {r['min_coin_hits']}")
 
     # 3. full trade history per candidate
