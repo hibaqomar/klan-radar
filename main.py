@@ -499,7 +499,7 @@ def run_collect(cfg: dict, analyze_only: bool = False) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["poll", "loop", "report", "discover", "research", "research-solana", "collect", "collect-analyze", "test-telegram"])
+    ap.add_argument("cmd", choices=["poll", "loop", "report", "discover", "research", "research-solana", "collect", "collect-analyze", "test-telegram", "probe-sol"])
     ap.add_argument("--every", type=int, default=60, help="sekunder mellom runder (loop)")
     args = ap.parse_args()
     cfg = load_cfg()
@@ -518,6 +518,9 @@ def main() -> None:
         run_discover(cfg)
     elif args.cmd == "research":
         run_research(cfg)
+    elif args.cmd == "probe-sol":
+        from radar import probe_sol
+        probe_sol.run(os.environ["HELIUS_API_KEY"])
     elif args.cmd == "research-solana":
         run_research(cfg, solana_chain=True)
     elif args.cmd in ("collect", "collect-analyze"):
