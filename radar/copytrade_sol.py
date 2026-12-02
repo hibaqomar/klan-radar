@@ -238,6 +238,8 @@ def run(cfg: dict, key: str, log=print, helius=None) -> dict:
             pcache[k] = p
         return pcache[k]
 
+    detail: list = []
+
     def copy(mint: str, buy_ts: int, sell_ts: int | None):
         e = price_at(mint, buy_ts + delay_in)
         if not e:
@@ -245,7 +247,9 @@ def run(cfg: dict, key: str, log=print, helius=None) -> dict:
         if sell_ts is None or sell_ts - buy_ts > horizon:
             sell_ts = buy_ts + horizon
         x = price_at(mint, sell_ts + delay_out)
-        return net(e, x, fee, slip) if x else -1.0          # no trades for 1 h = dead coin
+        v = net(e, x, fee, slip) if x else -1.0          # no trades for 1 h = dead coin
+        detail.append({"mint": mint, "buy": buy_ts, "sell": sell_ts, "entry": e, "exit": x, "ret": v})
+        return v
 
     def test_trips(w):
         tt = [x for x in trips[w] if split <= x["buy"] <= test_end]
@@ -281,7 +285,20 @@ def run(cfg: dict, key: str, log=print, helius=None) -> dict:
                     break
         by_k[str(k)] = summarize(rs)
 
-    out = {"smart": smart, "train_stats": train_stats, "per_wallet_test": per_wallet,
+    debug = []
+    for d_ in detail[:4]:
+        for tag, ts_ in (("entry", d_["buy"] + delay_in), ("exit", d_["sell"] + delay_out)):
+            try:
+                raw = h.history(d_["mint"], oldest_first=True, limit=3, gte=ts_, lte=ts_ + 3600)
+            except Exception:
+                raw = []
+            debug.append({"mint": d_["mint"], "tag": tag, "ts": ts_,
+                          "txs": [{"blockTime": t_.get("blockTime"), "meta": {k: (t_.get("meta") or {}).get(k) for k in
+                                   ("err", "preBalances", "postBalances", "preTokenBalances", "postTokenBalances")},
+                                   "keys": [k.get("pubkey") if isinstance(k, dict) else k for k in
+                                            (((t_.get("transaction") or {}).get("message") or {}).get("accountKeys") or [])]}
+                                  for t_ in raw]})
+    out = {"smart": smart, "copy_detail": detail[:200], "debug_txs": debug, "train_stats": train_stats, "per_wallet_test": per_wallet,
            "copy_smart": summarize(res_smart), "copy_baseline": summarize(res_base), "by_k": by_k,
            "credits": h.credits}
     log(f"TEST copy smart wallets: {out['copy_smart']}")
