@@ -17,6 +17,15 @@ MIN_TRAIN = 60
 
 
 def ret(row, h):
+    if h == "tp2_sl50":                         # sell at 2x or at -50 % (whichever first), else at 6 h
+        a, b = row.get("min_to_2x"), row.get("min_to_half")
+        if a is not None and (b is None or a < b):
+            x = 2.0
+        elif b is not None:
+            x = 0.5
+        else:
+            x = row["x_6h"]
+        return x * K - 1
     return row[f"x_{h}"] * K - 1
 
 
@@ -45,11 +54,11 @@ def rules_for(train):
 
 
 def main(path="data/coinfeat-solana.json"):
-    rows = sorted(json.load(open(path))["rows"], key=lambda r: r["grad"])
+    rows = sorted((r for r in json.load(open(path))["rows"] if r.get("src") == "gecko"), key=lambda r: r["grad"])
     cut = int(len(rows) * 0.65)
     train, test = rows[:cut], rows[cut:]
     print(f"{len(rows)} coins; train {len(train)}, test {len(test)}")
-    for h in ("1h", "6h", "24h"):
+    for h in ("1h", "6h", "24h", "tp2_sl50"):
         print(f"\n=== horizon {h} ===  baseline train {stats(train, h)}  test {stats(test, h)}")
         singles = rules_for(train)
         scored = []
