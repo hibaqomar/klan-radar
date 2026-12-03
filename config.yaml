@@ -231,3 +231,13 @@ coinfeat:                       # mønstersøk på coin-nivå ved graduation (da
   pre_txs: 200
   entry_delay_s: 60
   seed: 11
+
+surge:                          # etablerte småcoins: kjøp ved plutselig kjøpspress (data samles, analyse offline)
+  networks: [eth, base, solana, bsc]
+  pages: 10                     # 20 pooler per side (sortert på 24t-volum)
+  min_age_days: 30
+  fdv_min: 500000
+  fdv_max: 200000000
+  budget_min: 280
+  extra_pools:
+    eth: ["0xbc7Ce7b6B5437d7D715fbb1Cc7b4eC12399C5516"]   # YEE (Hibs' eksempel)
