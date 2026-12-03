@@ -29,11 +29,24 @@ def last_close(cs, ts):
     return v
 
 
-def outcome(g, mint, grad):
-    d = g.get(f"/networks/solana/tokens/{mint}/pools", {"page": 1}).get("data") or []
-    if not d:
+def dex_pool(mint):
+    import requests
+    try:
+        ps = requests.get(f"https://api.dexscreener.com/token-pairs/v1/solana/{mint}", timeout=20).json()
+        ps = [p for p in ps if p.get("dexId") == "pumpswap"] or ps
+        ps.sort(key=lambda p: -((p.get("liquidity") or {}).get("usd") or 0))
+        return ps[0]["pairAddress"] if ps else None
+    except Exception:
         return None
-    pool = d[0]["attributes"]["address"]                 # Gecko lists the most liquid pool first
+
+
+def outcome(g, mint, grad):
+    pool = dex_pool(mint)                                # DexScreener: separate, generous rate limit
+    if not pool:
+        d = g.get(f"/networks/solana/tokens/{mint}/pools", {"page": 1}).get("data") or []
+        if not d:
+            return None
+        pool = d[0]["attributes"]["address"]             # Gecko lists the most liquid pool first
     m1 = ohlcv(g, pool, "minute", 1, grad + 1000 * 60)   # first ~16.7 h, 1-min
     m1 = [c for c in m1 if c[0] >= grad - 120]
     first = next((c for c in m1 if c[0] >= grad + 60), None)
