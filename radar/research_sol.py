@@ -28,6 +28,7 @@ CANDLE = 900          # 15-minute candles
 class Gecko:
     def __init__(self, pause: float = 2.1):
         self.pause, self.last = pause, 0.0
+        self.calls = self.throttled = 0
 
     def get(self, path: str, params: dict | None = None) -> dict:
         for i in range(8):
@@ -35,8 +36,10 @@ class Gecko:
             if wait > 0:
                 time.sleep(wait)
             self.last = time.time()
+            self.calls += 1
             r = requests.get(GECKO + path, params=params, headers={"accept": "application/json"}, timeout=30)
             if r.status_code == 429:
+                self.throttled += 1
                 time.sleep(20)
                 continue
             if r.status_code == 404:

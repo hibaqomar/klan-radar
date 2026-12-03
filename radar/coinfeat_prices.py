@@ -55,11 +55,18 @@ def outcome(g, mint, grad):
     return out
 
 
-def run(log=print, path="data/coinfeat-solana.json", budget_min: float = 280):
+def _log(m):
+    print(m, flush=True)
+
+
+def run(log=_log, path="data/coinfeat-solana.json", budget_min: float | None = None):
     """Resumable: rows already tried are skipped; stops before the job timeout so the
     workflow's save step still commits the progress."""
+    import os
     import time
-    t_end = time.time() + budget_min * 60
+    budget_min = budget_min or float(os.environ.get("COINFEAT_BUDGET_MIN", 280))
+    t_start = time.time()
+    t_end = t_start + budget_min * 60
     data = json.loads(Path(path).read_text())
     g = Gecko(pause=2.1)
     done = 0
@@ -80,8 +87,9 @@ def run(log=print, path="data/coinfeat-solana.json", budget_min: float = 280):
             done += 1
         else:
             r["src"] = "none"
-        if (i + 1) % 100 == 0:
-            log(f"{i + 1}/{len(data['rows'])} coins, {done} with Gecko prices")
+        if (i + 1) % 20 == 0:
+            log(f"{i + 1}/{len(data['rows'])} coins, {done} with Gecko prices, "
+                f"{(time.time() - t_start) / 60:.1f} min, gecko calls {g.calls}, 429s {g.throttled}")
             Path(path).write_text(json.dumps(data))
     Path(path).write_text(json.dumps(data))
     log(f"done: {done} of {len(data['rows'])} coins with Gecko prices")
