@@ -67,7 +67,9 @@ def exit_x(e, how):
 
 def main(path="data/revival.json", slip=SLIP):
     K = ((1 - FEE / 100) * (1 - float(slip) / 100)) ** 2
-    coins = json.load(open(path))["coins"]
+    import gzip
+    raw = open(path, "rb").read()
+    coins = json.loads(gzip.decompress(raw) if path.endswith(".gz") else raw)["coins"]
     with_c = {m: c for m, c in coins.items() if c.get("candles")}
     per = {m: events(c["candles"]) for m, c in with_c.items()}
     allt = sorted(c["candles"][-1][0] for c in with_c.values())

@@ -252,7 +252,9 @@ surge_cg:                       # memecoins fra CoinGecko (renere utvalg enn DEX
 revival:                        # «død coin våkner»: upartisk utvalg av eldre pump.fun-graduates
   min_age_days: 20
   max_age_days: 90
-  day_step: 4
-  sample: 2000
-  budget_min: 280
+  day_step: 1
+  sample: 100000                # alle graduations i perioden
+  dex_batch: true
+  path: data/revival2.json.gz
+  budget_min: 300
   seed: 5

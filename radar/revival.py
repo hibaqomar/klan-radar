@@ -5,6 +5,7 @@ Per coin: pool via DexScreener, hourly candles (last ~41 days) via GeckoTerminal
 """
 from __future__ import annotations
 
+import gzip
 import json
 import random
 import time
@@ -31,10 +32,41 @@ def dex_pool(mint):
     return ps[0]["pairAddress"] if ps else None
 
 
-def run(cfg: dict, key: str, log=_log, path="data/revival.json"):
+def dex_pools_batch(mints):
+    """mint -> best pair address, 30 mints per DexScreener call (pairs DexScreener still lists)."""
+    out = {}
+    for i in range(0, len(mints), 30):
+        chunk = mints[i:i + 30]
+        for attempt in range(3):
+            try:
+                ps = requests.get("https://api.dexscreener.com/tokens/v1/solana/" + ",".join(chunk), timeout=30).json()
+                break
+            except Exception:
+                time.sleep(5)
+                ps = []
+        for p in ps if isinstance(ps, list) else []:
+            m = (p.get("baseToken") or {}).get("address")
+            liq = (p.get("liquidity") or {}).get("usd") or 0
+            if m in chunk and (m not in out or liq > out[m][1]):
+                out[m] = (p["pairAddress"], liq)
+        time.sleep(0.25)
+    return {m: v[0] for m, v in out.items()}
+
+
+def run(cfg: dict, key: str, log=_log, path=None):
     r = cfg["revival"]
+    path = path or r.get("path", "data/revival.json")
     p = Path(path)
-    data = json.loads(p.read_text()) if p.exists() else {"coins": {}}
+    gz = path.endswith(".gz")
+
+    def load():
+        return json.loads(gzip.decompress(p.read_bytes()) if gz else p.read_text())
+
+    def save(d):
+        b = json.dumps(d, separators=(",", ":")).encode()
+        p.write_bytes(gzip.compress(b, 6) if gz else b)
+
+    data = load() if p.exists() else {"coins": {}}
     t_end = time.time() + float(r.get("budget_min", 280)) * 60
     if not data.get("universe"):
         h = sol_raw.Helius(key)
@@ -51,7 +83,11 @@ def run(cfg: dict, key: str, log=_log, path="data/revival.json"):
         keys = rng.sample(sorted(grads), min(len(grads), int(r["sample"])))
         data["universe"] = {m: grads[m] for m in keys}
         log(f"universe: {len(grads)} graduations on {len(days)} days -> sample {len(keys)}; credits {h.credits}")
-        p.write_text(json.dumps(data))
+        if r.get("dex_batch"):
+            pools = dex_pools_batch(keys)
+            data["pools"] = pools
+            log(f"DexScreener lists a pair for {len(pools)} of {len(keys)}")
+        save(data)
     g = Gecko(pause=2.1)
     for i, (m, grad) in enumerate(data["universe"].items()):
         if m in data["coins"]:
@@ -59,7 +95,7 @@ def run(cfg: dict, key: str, log=_log, path="data/revival.json"):
         if time.time() > t_end:
             log("time budget reached – saving, run again to continue")
             break
-        pool = dex_pool(m)
+        pool = data["pools"].get(m) if "pools" in data else dex_pool(m)
         if not pool:
             data["coins"][m] = {"grad": grad, "pool": None, "candles": []}
             continue
@@ -71,7 +107,7 @@ def run(cfg: dict, key: str, log=_log, path="data/revival.json"):
             continue
         data["coins"][m] = {"grad": grad, "pool": pool, "candles": cs}
         if len(data["coins"]) % 50 == 0:
-            p.write_text(json.dumps(data))
+            save(data)
             log(f"{len(data['coins'])}/{len(data['universe'])} coins (gecko calls {g.calls}, 429s {g.throttled})")
-    p.write_text(json.dumps(data))
+    save(data)
     log(f"done: {len(data['coins'])}/{len(data['universe'])}")
