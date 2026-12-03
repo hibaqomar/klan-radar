@@ -7,8 +7,7 @@ on:
   #   - cron: "*/5 * * * *"   # måler hvert 5. minutt
   #   - cron: "0 7 * * *"     # daglig rapport 08:00 norsk vintertid
   #   - cron: "30 5 * * *"    # gruppe-finner 06:30 norsk tid
-  schedule:
-    - cron: "17 */3 * * *"      # fremtidstest: samle nye Solana-coins hver 3. time (~5 min per kjøring)
+  # innsamlingen (fremtidstesten) går nå i collect.yml
   workflow_dispatch:
     inputs:
       cmd:
