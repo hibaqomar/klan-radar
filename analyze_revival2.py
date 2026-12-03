@@ -51,7 +51,11 @@ def signals(coin):
             j = bisect.bisect_right(ts, e[0] + 72 * 3600)
             path = c[k:j]
             f[name] = {"peak24": max(x[2] for x in path if x[0] <= e[0] + 86400) / e[1],
-                       "tp_sl": tp_sl(path, e[1])}
+                       "tp_sl": tp_sl(path, e[1]),
+                       "sl50": tp_sl(path, e[1], 2.0, 0.5),
+                       "tp3_sl50": tp_sl(path, e[1], 3.0, 0.5),
+                       "half2_hold24": half_tp(path, e[1]),
+                       "hold24": next((x[4] for x in reversed(path) if x[0] <= e[0] + 86400), path[0][4]) / e[1]}
         out.append(f)
     return out
 
@@ -64,6 +68,16 @@ def tp_sl(path, p0, tp=2.0, sl=0.7):
             return tp
     return path[-1][4] / p0
 
+
+def half_tp(path, p0):
+    """sell half at 2x, rest at 24 h close (no stop)"""
+    end = path[0][0] + 86400
+    last = next((x[4] for x in reversed(path) if x[0] <= end), path[0][4]) / p0
+    hit = any(x[2] / p0 >= 2 for x in path if x[0] <= end)
+    return 0.5 * 2 + 0.5 * last if hit else last
+
+
+EXITS = ("tp_sl", "sl50", "tp3_sl50", "half2_hold24", "hold24")
 
 FEATS = ["vol", "vr", "r1", "wick", "quiet_h", "below_ath", "age_d", "r2", "v2ratio"]
 
@@ -90,6 +104,13 @@ def main(path="data/revival2.json.gz"):
             return (f"n{len(xs)} net mean {st.fmean(r):+.2f} med {st.median(r):+.2f} win {sum(v > 0 for v in r) / len(r):.0%} "
                     f"| reached 2x within 24h: {sum(p >= 2 for p in pk) / len(pk):.0%}")
         print(f"\n=== entry {entry} (tp 2x / sl -30 %) ===\n  ALL train {summ(tr)}\n  ALL test  {summ(te)}")
+        for ex in EXITS:
+            a = [x[entry][ex] * K - 1 for x in tr]
+            b = [x[entry][ex] * K - 1 for x in te]
+            if a and b:
+                print(f"  exit {ex:13s} train mean {st.fmean(a):+.2f} med {st.median(a):+.2f} | test mean {st.fmean(b):+.2f} "
+                      f"med {st.median(b):+.2f} win {sum(v > 0 for v in b) / len(b):.0%} "
+                      f"| test mean w/o best 2: {st.fmean(sorted(b)[:-2]) if len(b) > 3 else float('nan'):+.2f}")
         rules = []
         for f in FEATS:
             vals = sorted(s[f] for s in tr if s[f] is not None)
