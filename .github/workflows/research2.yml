@@ -1,0 +1,68 @@
+name: klan-research2
+
+on:
+  # AUTOMATIKK ER AV inntil en backtest viser et mønster som holder.
+  # Slå på ved å fjerne # foran linjene under (privat repo: hvert 5. min bruker mye av gratiskvoten).
+  # schedule:
+  #   - cron: "*/5 * * * *"   # måler hvert 5. minutt
+  #   - cron: "0 7 * * *"     # daglig rapport 08:00 norsk vintertid
+  #   - cron: "30 5 * * *"    # gruppe-finner 06:30 norsk tid
+  workflow_dispatch:
+    inputs:
+      cmd:
+        description: "research-solana, collect, collect-analyze, research (Elysium), test-telegram, discover, poll eller report"
+        type: choice
+        options: [revival, surge-cg, surge-collect, coinfeat-prices, coinfeat, copytrade, probe-sol, research-solana, collect, collect-analyze, research, test-telegram, discover, poll, report]
+        default: research-solana
+
+concurrency:
+  group: klan-research2
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      ELYSIUM_RPC_URL: ${{ secrets.ELYSIUM_RPC_URL }}
+      ROBINHOOD_RPC_URL: ${{ secrets.ROBINHOOD_RPC_URL }}
+      BASE_RPC_URL: ${{ secrets.BASE_RPC_URL }}
+      BSC_RPC_URL: ${{ secrets.BSC_RPC_URL }}
+      RESEARCH_RPC_URL: ${{ secrets.RESEARCH_RPC_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: Velg kommando
+        id: pick
+        run: |
+          case "${{ github.event.schedule }}" in
+            "17 */3 * * *") echo "cmd=collect" >> "$GITHUB_OUTPUT" ;;
+            "0 7 * * *")  echo "cmd=report"   >> "$GITHUB_OUTPUT" ;;
+            "30 5 * * *") echo "cmd=discover" >> "$GITHUB_OUTPUT" ;;
+            "")           echo "cmd=${{ github.event.inputs.cmd || 'poll' }}" >> "$GITHUB_OUTPUT" ;;
+            *)            echo "cmd=poll"     >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      - run: python main.py ${{ steps.pick.outputs.cmd }}
+
+      - name: Save state
+        run: |
+          git config user.name "klan-radar"
+          git config user.email "klan-radar@users.noreply.github.com"
+          git add data/
+          if ! git diff --cached --quiet; then
+            git commit -m "radar: ${{ steps.pick.outputs.cmd }} $(date -u +%FT%TZ)"
+            git pull --rebase
+            git push
+          fi

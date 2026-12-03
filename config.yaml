@@ -248,3 +248,11 @@ surge_cg:                       # memecoins fra CoinGecko (renere utvalg enn DEX
   mcap_min: 1000000
   mcap_max: 300000000
   budget_min: 280
+
+revival:                        # «død coin våkner»: upartisk utvalg av eldre pump.fun-graduates
+  min_age_days: 20
+  max_age_days: 90
+  day_step: 4
+  sample: 2000
+  budget_min: 280
+  seed: 5
