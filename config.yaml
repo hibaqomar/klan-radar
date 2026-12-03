@@ -241,3 +241,10 @@ surge:                          # etablerte småcoins: kjøp ved plutselig kjøp
   budget_min: 280
   extra_pools:
     eth: ["0xbc7Ce7b6B5437d7D715fbb1Cc7b4eC12399C5516"]   # YEE (Hibs' eksempel)
+
+surge_cg:                       # memecoins fra CoinGecko (renere utvalg enn DEX-toppister)
+  category: meme-token
+  pages: 6                      # 250 per side
+  mcap_min: 1000000
+  mcap_max: 300000000
+  budget_min: 280

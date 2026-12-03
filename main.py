@@ -499,7 +499,7 @@ def run_collect(cfg: dict, analyze_only: bool = False) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["poll", "loop", "report", "discover", "research", "research-solana", "collect", "collect-analyze", "test-telegram", "probe-sol", "copytrade", "coinfeat", "coinfeat-prices", "surge-collect"])
+    ap.add_argument("cmd", choices=["poll", "loop", "report", "discover", "research", "research-solana", "collect", "collect-analyze", "test-telegram", "probe-sol", "copytrade", "coinfeat", "coinfeat-prices", "surge-collect", "surge-cg"])
     ap.add_argument("--every", type=int, default=60, help="sekunder mellom runder (loop)")
     args = ap.parse_args()
     cfg = load_cfg()
@@ -518,6 +518,9 @@ def main() -> None:
         run_discover(cfg)
     elif args.cmd == "research":
         run_research(cfg)
+    elif args.cmd == "surge-cg":
+        from radar import surge_cg
+        surge_cg.run(cfg)
     elif args.cmd == "surge-collect":
         from radar import surge
         surge.run(cfg)
