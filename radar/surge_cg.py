@@ -39,8 +39,9 @@ class CG_:
         raise RuntimeError("coingecko rate limited")
 
 
-def run(cfg: dict, log=_log, path="data/surge-cg.json"):
+def run(cfg: dict, log=_log, path=None):
     r = cfg["surge_cg"]
+    path = path or r.get("path", "data/surge-cg.json")
     g = CG_()
     p = Path(path)
     data = json.loads(p.read_text()) if p.exists() else {"coins": {}}
@@ -63,7 +64,8 @@ def run(cfg: dict, log=_log, path="data/surge-cg.json"):
             log(f"{c['id']}: {str(e)[:80]}")
             continue
         data["coins"][c["id"]] = {"symbol": c["symbol"], "mcap": c.get("market_cap"),
-                                  "prices": j.get("prices"), "vols": j.get("total_volumes")}
+                                  "prices": j.get("prices"), "vols": j.get("total_volumes"),
+                                  "mcaps": j.get("market_caps") if r.get("keep_mcaps") else None}
         if len(data["coins"]) % 50 == 0:
             p.write_text(json.dumps(data))
             log(f"{len(data['coins'])} coins saved (calls {g.calls}, 429s {g.throttled})")

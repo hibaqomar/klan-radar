@@ -244,10 +244,12 @@ surge:                          # etablerte småcoins: kjøp ved plutselig kjøp
 
 surge_cg:                       # memecoins fra CoinGecko (renere utvalg enn DEX-toppister)
   category: meme-token
-  pages: 6                      # 250 per side
-  mcap_min: 1000000
+  pages: 14                     # 250 per side – helt ned til de minste (også coins som har falt)
+  mcap_min: 0                   # survivorship: ta med coins som har krasjet; filtrer på mcap ved signal
   mcap_max: 300000000
-  budget_min: 280
+  keep_mcaps: true
+  path: data/surge-cg2.json
+  budget_min: 300
 
 revival:                        # «død coin våkner»: upartisk utvalg av eldre pump.fun-graduates
   min_age_days: 20
