@@ -523,7 +523,7 @@ def main() -> None:
         if os.environ.get("DRY_RUN"):
             cfg["dipbot"]["budget_min"] = 6
             cfg["dipbot"]["sample"] = 60
-            cfg["dipbot"]["path"] = "data/dipbot-dry.json.gz"
+            cfg["dipbot"]["path"] = "data/dipbot-dry2.json.gz"
         dipbot.run(cfg, os.environ["HELIUS_API_KEY"])
     elif args.cmd == "revival":
         from radar import revival
