@@ -5,7 +5,9 @@ CoinGecko 'total_volumes' are rolling 24 h volumes; the analysis derives hourly 
 """
 from __future__ import annotations
 
+import gzip
 import json
+import random
 import time
 from pathlib import Path
 
@@ -44,13 +46,25 @@ def run(cfg: dict, log=_log, path=None):
     path = path or r.get("path", "data/surge-cg.json")
     g = CG_()
     p = Path(path)
-    data = json.loads(p.read_text()) if p.exists() else {"coins": {}}
+    gz = path.endswith(".gz")
+
+    def save(d):
+        b = json.dumps(d, separators=(",", ":")).encode()
+        p.write_bytes(gzip.compress(b, 6) if gz else b)
+
+    def rnd(series):
+        return [[int(t // 1000), float(f"{v:.6g}")] for t, v in (series or [])]
+
+    data = (json.loads(gzip.decompress(p.read_bytes()) if gz else p.read_text())
+            if p.exists() else {"coins": {}})
     t_end = time.time() + float(r.get("budget_min", 280)) * 60
     coins = []
     for page in range(1, int(r["pages"]) + 1):
         rows = g.get("/coins/markets", {"vs_currency": "usd", "category": r["category"], "order": "market_cap_desc",
                                         "per_page": 250, "page": page})
         coins += [c for c in rows if r["mcap_min"] <= (c.get("market_cap") or 0) <= r["mcap_max"]]
+    if r.get("sample"):
+        coins = random.Random(int(r.get("seed", 3))).sample(coins, min(len(coins), int(r["sample"])))
     log(f"{len(coins)} meme coins with market cap in range")
     for c in coins:
         if time.time() > t_end:
@@ -64,10 +78,10 @@ def run(cfg: dict, log=_log, path=None):
             log(f"{c['id']}: {str(e)[:80]}")
             continue
         data["coins"][c["id"]] = {"symbol": c["symbol"], "mcap": c.get("market_cap"),
-                                  "prices": j.get("prices"), "vols": j.get("total_volumes"),
-                                  "mcaps": j.get("market_caps") if r.get("keep_mcaps") else None}
+                                  "prices": rnd(j.get("prices")), "vols": rnd(j.get("total_volumes")),
+                                  "mcaps": rnd(j.get("market_caps")) if r.get("keep_mcaps") else None}
         if len(data["coins"]) % 50 == 0:
-            p.write_text(json.dumps(data))
+            save(data)
             log(f"{len(data['coins'])} coins saved (calls {g.calls}, 429s {g.throttled})")
-    p.write_text(json.dumps(data))
+    save(data)
     log(f"done: {len(data['coins'])} coins")

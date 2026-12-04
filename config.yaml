@@ -248,7 +248,9 @@ surge_cg:                       # memecoins fra CoinGecko (renere utvalg enn DEX
   mcap_min: 0                   # survivorship: ta med coins som har krasjet; filtrer på mcap ved signal
   mcap_max: 300000000
   keep_mcaps: true
-  path: data/surge-cg2.json
+  path: data/surge-cg2.json.gz
+  sample: 1200                  # tilfeldig utvalg av ALLE memecoins (også små/krasjede)
+  seed: 3
   budget_min: 300
 
 revival:                        # «død coin våkner»: upartisk utvalg av eldre pump.fun-graduates
