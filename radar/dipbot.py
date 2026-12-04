@@ -54,6 +54,14 @@ def run(cfg: dict, key: str, log=_log):
             log("time budget reached – saving, run again to continue")
             break
         pool = data["pools"].get(m)
+        src = "dex"
+        if not pool:                                 # DexScreener dropped it (often dead): ask Gecko
+            try:
+                d = g.get(f"/networks/solana/tokens/{m}/pools", {"page": 1}).get("data") or []
+                pool = d[0]["attributes"]["address"] if d else None
+                src = "gecko" if pool else "none"
+            except Exception:
+                pool, src = None, "none"
         cs = []
         if pool:
             try:
@@ -64,7 +72,7 @@ def run(cfg: dict, key: str, log=_log):
             except Exception as e:
                 log(f"{m[:8]}: {str(e)[:80]}")
                 continue
-        data["coins"][m] = {"grad": grad, "pool": pool, "candles": cs}
+        data["coins"][m] = {"grad": grad, "pool": pool, "src": src, "candles": cs}
         n_new += 1
         if n_new % 50 == 0:
             save()
