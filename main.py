@@ -499,7 +499,7 @@ def run_collect(cfg: dict, analyze_only: bool = False) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["poll", "loop", "report", "discover", "research", "research-solana", "collect", "collect-analyze", "test-telegram", "probe-sol", "copytrade", "coinfeat", "coinfeat-prices", "surge-collect", "surge-cg", "revival"])
+    ap.add_argument("cmd", choices=["poll", "loop", "report", "discover", "research", "research-solana", "collect", "collect-analyze", "test-telegram", "probe-sol", "copytrade", "coinfeat", "coinfeat-prices", "surge-collect", "surge-cg", "revival", "dipbot"])
     ap.add_argument("--every", type=int, default=60, help="sekunder mellom runder (loop)")
     args = ap.parse_args()
     cfg = load_cfg()
@@ -518,6 +518,13 @@ def main() -> None:
         run_discover(cfg)
     elif args.cmd == "research":
         run_research(cfg)
+    elif args.cmd == "dipbot":
+        from radar import dipbot
+        if os.environ.get("DRY_RUN"):
+            cfg["dipbot"]["budget_min"] = 6
+            cfg["dipbot"]["sample"] = 60
+            cfg["dipbot"]["path"] = "data/dipbot-dry.json.gz"
+        dipbot.run(cfg, os.environ["HELIUS_API_KEY"])
     elif args.cmd == "revival":
         from radar import revival
         revival.run(cfg, os.environ["HELIUS_API_KEY"])

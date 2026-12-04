@@ -262,3 +262,11 @@ revival:                        # «død coin våkner»: upartisk utvalg av eldr
   path: data/revival2.json.gz
   budget_min: 300
   seed: 5
+
+dipbot:                         # test av «Grok desk»-regelen (kjøp −15 % dipp etter graduation)
+  min_age_days: 3
+  max_age_days: 13
+  sample: 1500
+  seed: 21
+  path: data/dipbot.json.gz
+  budget_min: 300

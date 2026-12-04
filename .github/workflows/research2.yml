@@ -12,7 +12,7 @@ on:
       cmd:
         description: "research-solana, collect, collect-analyze, research (Elysium), test-telegram, discover, poll eller report"
         type: choice
-        options: [revival, surge-cg, surge-collect, coinfeat-prices, coinfeat, copytrade, probe-sol, research-solana, collect, collect-analyze, research, test-telegram, discover, poll, report]
+        options: [dipbot, dipbot-dry, revival, surge-cg, surge-collect, coinfeat-prices, coinfeat, copytrade, probe-sol, research-solana, collect, collect-analyze, research, test-telegram, discover, poll, report]
         default: research-solana
 
 concurrency:
@@ -54,7 +54,9 @@ jobs:
             *)            echo "cmd=poll"     >> "$GITHUB_OUTPUT" ;;
           esac
 
-      - run: python main.py ${{ steps.pick.outputs.cmd }}
+      - run: |
+          c="${{ steps.pick.outputs.cmd }}"
+          if [ "$c" = "dipbot-dry" ]; then DRY_RUN=1 python main.py dipbot; else python main.py "$c"; fi
 
       - name: Save state
         run: |
