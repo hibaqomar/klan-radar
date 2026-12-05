@@ -6,9 +6,30 @@ import os
 import requests
 
 
+_chat_cache: str | None = None
+
+
+def _discover_chat(token: str) -> str | None:
+    """No TELEGRAM_CHAT_ID set: use the private chat of whoever sent /start to the bot."""
+    global _chat_cache
+    if _chat_cache:
+        return _chat_cache
+    try:
+        r = requests.get(f"https://api.telegram.org/bot{token}/getUpdates", timeout=30).json()
+        for u in reversed(r.get("result") or []):
+            c = ((u.get("message") or {}).get("chat") or {})
+            if c.get("type") == "private" and c.get("id"):
+                _chat_cache = str(c["id"])
+                return _chat_cache
+    except Exception:
+        pass
+    print("[telegram] fant ingen chat – send /start til boten din i Telegram")
+    return None
+
+
 def send(text: str) -> bool:
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
-    chat = os.environ.get("TELEGRAM_CHAT_ID")
+    chat = os.environ.get("TELEGRAM_CHAT_ID") or (_discover_chat(token) if token else None)
     if not token or not chat:
         print("[telegram] ikke satt opp – meldingen skrives her i stedet:\n" + text)
         return False
