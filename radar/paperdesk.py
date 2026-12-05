@@ -1,0 +1,251 @@
+"""Live PAPER test of the 'Grok desk' dip rule. Never trades: it only simulates and alerts.
+
+Feed   : PumpPortal websocket (free) 'subscribeMigration' -> every pump.fun graduation, live.
+Prices : DexScreener batch (30 mints per call) every POLL_S seconds.
+Rule   : pass at age >= 10 min if liquidity >= $20k and 1h change <= +200 %; dip entry within 30 min:
+         price <= high10 * 0.85 and >= high10 * 0.65 (deeper = crash, skip).
+         Exit: stop -25 % · at 2x sell 50 %, then trail 40 % from peak · 3 h and < +5 % -> sell ·
+         liquidity down > 80 % -> sell. Size: 12 % of free cash (3 % risk / 25 % stop), min $2,
+         max $50, max 2 % of pool liquidity. Costs: FOMO fee model + slippage per side.
+State  : data/paper.json (bank, positions, watch list, closed trades). Resumable across runs.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import time
+from pathlib import Path
+
+import requests
+
+from . import telegram
+
+STATE = Path("data/paper.json")
+WS = "wss://pumpportal.fun/api/data"
+POLL_S = 15
+SLIP = 1.0
+
+
+def fomo_fee(usd: float) -> float:
+    if usd < 5:
+        return 0.10
+    if usd <= 47.5:
+        return usd * 0.02
+    if usd <= 190:
+        return 0.95
+    return usd * 0.0045
+
+
+def dex_link(m):
+    return f"https://dexscreener.com/solana/{m}"
+
+
+class Desk:
+    def __init__(self, state: dict | None = None, send=telegram.send, now=time.time):
+        s = state or {}
+        self.bank = s.get("bank", 36.42)
+        self.start_bank = s.get("start_bank", 36.42)
+        self.watch = s.get("watch", {})           # mint -> {t0, hist:[[ts,price]], passed, sym}
+        self.pos = s.get("pos", {})               # mint -> position
+        self.closed = s.get("closed", [])
+        self.stats = s.get("stats", {"seen": 0, "skip": {}})
+        self.send, self.now = send, now
+
+    def dump(self):
+        return {"bank": round(self.bank, 4), "start_bank": self.start_bank, "watch": self.watch, "pos": self.pos,
+                "closed": self.closed[-500:], "stats": self.stats, "updated": int(self.now())}
+
+    # ---- events
+    def on_migration(self, mint: str, ts: float | None = None):
+        if mint in self.watch or mint in self.pos:
+            return
+        self.watch[mint] = {"t0": ts or self.now(), "hist": [], "passed": None, "sym": None}
+        self.stats["seen"] += 1
+
+    def _skip(self, mint, why):
+        self.stats["skip"][why] = self.stats["skip"].get(why, 0) + 1
+        self.watch.pop(mint, None)
+
+    def on_prices(self, quotes: dict):
+        """quotes: mint -> {price, liq, h1, sym}"""
+        now = self.now()
+        for m, w in list(self.watch.items()):
+            q = quotes.get(m)
+            age = now - w["t0"]
+            if q and q.get("price"):
+                w["hist"].append([now, q["price"]])
+                w["hist"] = [h for h in w["hist"] if now - h[0] <= 600]
+                w["sym"] = q.get("sym") or w["sym"]
+            if w["passed"] is None:
+                if age > 3600:
+                    self._skip(m, "never on DexScreener")
+                elif age >= 600 and q:
+                    if (q.get("liq") or 0) < 20000:
+                        self._skip(m, "liquidity < $20k")
+                    elif (q.get("h1") or 0) > 200:
+                        self._skip(m, "1h > +200%")
+                    else:
+                        w["passed"] = now
+                continue
+            if now - w["passed"] > 1800:
+                self._skip(m, "no dip")
+                continue
+            if not q or not w["hist"]:
+                continue
+            hi10 = max(h[1] for h in w["hist"])
+            p = q["price"]
+            if p < hi10 * 0.65:
+                self._skip(m, "crash")
+            elif p <= hi10 * 0.85:
+                self._buy(m, q, hi10)
+        for m, ps in list(self.pos.items()):
+            q = quotes.get(m)
+            if q and q.get("price"):
+                self._manage(m, ps, q)
+
+    # ---- trading (paper)
+    def _buy(self, m, q, hi10):
+        self.watch.pop(m, None)
+        free = self.bank
+        size = min(free * 0.12, 50.0, (q.get("liq") or 0) * 0.02)
+        if size < 2:
+            self.stats["skip"]["under $2"] = self.stats["skip"].get("under $2", 0) + 1
+            return
+        size = round(size, 2)
+        fill = q["price"] * (1 + SLIP / 100)
+        fee = fomo_fee(size)
+        tokens = (size - fee) / fill
+        self.bank -= size
+        self.pos[m] = {"sym": q.get("sym") or m[:6], "t": self.now(), "entry": fill, "cost": size, "tokens": tokens,
+                       "peak": fill, "tp": False, "liq0": q.get("liq") or 0, "got": 0.0}
+        self.send(f"PAPER · Bought {self.pos[m]['sym']} · ${size:.2f} ({size / free:.0%} of cash)\n"
+                  f"dip {q['price'] / hi10 - 1:+.0%} from 10-min high · liq ${q.get('liq', 0):,.0f}\n{dex_link(m)}")
+
+    def _sell(self, m, ps, price, frac, why):
+        fill = price * (1 - SLIP / 100)
+        tok = ps["tokens"] * frac
+        gross = tok * fill
+        net = gross - fomo_fee(gross)
+        ps["tokens"] -= tok
+        ps["got"] += net
+        self.bank += net
+        if frac >= 1 or ps["tokens"] <= 1e-12:
+            pnl = ps["got"] - ps["cost"]
+            self.closed.append({"mint": m, "sym": ps["sym"], "t_in": ps["t"], "t_out": self.now(), "cost": ps["cost"],
+                                "got": round(ps["got"], 4), "pnl": round(pnl, 4), "why": why})
+            del self.pos[m]
+            self.send(f"PAPER · {'Stopped' if why == 'stop' else 'Sold'} {ps['sym']} · {why} · "
+                      f"{'+' if pnl >= 0 else '-'}${abs(pnl):.2f} ({pnl / ps['cost']:+.0%})\n"
+                      f"Bank ${self.bank:.2f} (start ${self.start_bank:.2f})\n{dex_link(m)}")
+        else:
+            self.send(f"PAPER · Took profit on {ps['sym']} · sold 50% at 2x · +${net - ps['cost'] / 2:.2f}\n{dex_link(m)}")
+
+    def _manage(self, m, ps, q):
+        p, e = q["price"], ps["entry"]
+        ps["peak"] = max(ps["peak"], p)
+        if p <= e * 0.75:
+            return self._sell(m, ps, p, 1.0, "stop")
+        if (q.get("liq") or 0) < ps["liq0"] * 0.2:
+            return self._sell(m, ps, p, 1.0, "liquidity pulled")
+        if not ps["tp"] and p >= 2 * e:
+            ps["tp"] = True
+            return self._sell(m, ps, p, 0.5, "take profit")
+        if ps["tp"] and p <= ps["peak"] * 0.6:
+            return self._sell(m, ps, p, 1.0, "trail 40%")
+        if not ps["tp"] and self.now() - ps["t"] >= 3 * 3600 and p < e * 1.05:
+            return self._sell(m, ps, p, 1.0, "dead money (3h)")
+
+    def summary(self):
+        c = self.closed
+        wins = sum(1 for x in c if x["pnl"] > 0)
+        open_val = sum(ps["cost"] for ps in self.pos.values())
+        return (f"PAPER desk · bank ${self.bank:.2f} + ${open_val:.2f} in {len(self.pos)} open "
+                f"(start ${self.start_bank:.2f})\nclosed {len(c)} trades, {wins} winners, "
+                f"total {sum(x['pnl'] for x in c):+.2f} $ · graduations seen {self.stats['seen']}\n"
+                f"skips {self.stats['skip']}")
+
+
+def dex_quotes(mints):
+    out = {}
+    for i in range(0, len(mints), 30):
+        chunk = mints[i:i + 30]
+        try:
+            ps = requests.get("https://api.dexscreener.com/tokens/v1/solana/" + ",".join(chunk), timeout=20).json()
+        except Exception:
+            continue
+        for p in ps if isinstance(ps, list) else []:
+            m = (p.get("baseToken") or {}).get("address")
+            liq = (p.get("liquidity") or {}).get("usd") or 0
+            if m in chunk and (m not in out or liq > out[m]["liq"]):
+                out[m] = {"price": float(p.get("priceUsd") or 0), "liq": liq,
+                          "h1": (p.get("priceChange") or {}).get("h1") or 0,
+                          "sym": (p.get("baseToken") or {}).get("symbol")}
+    return out
+
+
+async def run(minutes: float):
+    import websockets
+    desk = Desk(json.loads(STATE.read_text()) if STATE.exists() else None)
+    end = time.time() + minutes * 60
+    last_save = last_push = 0
+    first = not STATE.exists()
+    if first:
+        telegram.send("PAPER desk started · $36.42 · rule: dip -15% after graduation, 2x half, trail 40%, stop -25%")
+
+    async def feed():
+        while time.time() < end:
+            try:
+                async with websockets.connect(WS, ping_interval=20) as ws:
+                    await ws.send(json.dumps({"method": "subscribeMigration"}))
+                    async for raw in ws:
+                        try:
+                            msg = json.loads(raw)
+                        except Exception:
+                            continue
+                        m = msg.get("mint")
+                        if m and (msg.get("txType") in (None, "migrate", "migration")):
+                            desk.on_migration(m)
+                        if time.time() >= end:
+                            return
+            except Exception as e:
+                print(f"[feed] {str(e)[:100]} – reconnecting", flush=True)
+                await asyncio.sleep(5)
+
+    async def loop():
+        nonlocal last_save, last_push
+        while time.time() < end:
+            mints = list(desk.watch) + list(desk.pos)
+            if mints:
+                q = await asyncio.to_thread(dex_quotes, mints)
+                desk.on_prices(q)
+            if time.time() - last_save > 300:
+                STATE.parent.mkdir(exist_ok=True)
+                STATE.write_text(json.dumps(desk.dump()))
+                last_save = time.time()
+                print(desk.summary(), flush=True)
+            day = time.gmtime().tm_yday
+            if time.gmtime().tm_hour == 7 and day != desk.stats.get("summary_day"):   # 08:00 Oslo
+                telegram.send(desk.summary())
+                desk.stats["summary_day"] = day
+            if os.environ.get("GITHUB_ACTIONS") and time.time() - last_push > 1800:
+                await asyncio.to_thread(commit_state)
+                last_push = time.time()
+            await asyncio.sleep(POLL_S)
+
+    await asyncio.gather(feed(), loop())
+    STATE.write_text(json.dumps(desk.dump()))
+    print(desk.summary(), flush=True)
+
+
+def commit_state():
+    import subprocess
+    cmds = ['git config user.name "klan-radar"', 'git config user.email "klan-radar@users.noreply.github.com"',
+            "git add data/paper.json", 'git commit -m "paper desk state" -q || true',
+            "git pull --rebase -q && git push -q || true"]
+    for c in cmds:
+        subprocess.run(c, shell=True, timeout=120)
+
+
+def main(minutes: float):
+    asyncio.run(run(minutes))

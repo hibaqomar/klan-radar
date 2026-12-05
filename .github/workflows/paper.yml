@@ -1,0 +1,48 @@
+name: klan-paper
+
+# Live PAPER test of the dip rule. Never trades. Each run lasts ~5h40m, then starts the next one
+# itself (workflow_dispatch via GITHUB_TOKEN is allowed); the 6-hourly schedule is a backup.
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "run length in minutes (e.g. 8 for a dry run)"
+        default: "340"
+
+concurrency:
+  group: klan-paper
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  paper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -c "from radar import paperdesk; paperdesk.main(float('${{ github.event.inputs.minutes || '340' }}'))"
+      - name: Save state
+        if: always()
+        run: |
+          git config user.name "klan-radar"
+          git config user.email "klan-radar@users.noreply.github.com"
+          git add data/paper.json || true
+          git commit -m "paper desk state $(date -u +%FT%TZ)" || true
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 10; done
+      - name: Start next run
+        if: ${{ always() && (github.event.inputs.minutes || '340') == '340' }}
+        run: gh workflow run paper.yml --ref main -f minutes=340
