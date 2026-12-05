@@ -1,1 +1,1 @@
-{"bank": 36.42, "start_bank": 36.42, "watch": {}, "pos": {}, "closed": [], "stats": {"seen": 0, "skip": {}}, "updated": 1796461266}
+{"bank": 36.42, "start_bank": 36.42, "watch": {"FBAU36hh6ho8UH6EfhEbNk7AQTmmj6khofaSXZm3pump": {"t0": 1796461706.9765787, "hist": [[1796461718.485425, 1.361e-08], [1796461733.5196898, 7.482e-09]], "passed": null, "sym": "runner"}, "2M2egRn9LAfUTEwCHZfuCMpY6T7vdiv2qW3A1zu3pump": {"t0": 1796461840.2785122, "hist": [], "passed": null, "sym": null}}, "pos": {}, "closed": [], "stats": {"seen": 2, "skip": {}}, "updated": 1796461840}
