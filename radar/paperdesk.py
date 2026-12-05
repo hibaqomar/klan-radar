@@ -24,6 +24,7 @@ from . import telegram
 STATE = Path("data/paper.json")
 WS = "wss://pumpportal.fun/api/data"
 POLL_S = 15
+MIN_LIQ = 5000      # the backtest (+3 %/trade) used no liquidity gate; $20k (his prompt) skipped 85 % live
 SLIP = 1.0
 
 
@@ -81,8 +82,11 @@ class Desk:
                 if age > 3600:
                     self._skip(m, "never on DexScreener")
                 elif age >= 600 and q:
-                    if (q.get("liq") or 0) < 20000:
-                        self._skip(m, "liquidity < $20k")
+                    liq = q.get("liq") or 0
+                    self.stats.setdefault("liq_at_pass", []).append(round(liq))
+                    self.stats["liq_at_pass"] = self.stats["liq_at_pass"][-300:]
+                    if liq < MIN_LIQ:
+                        self._skip(m, f"liquidity < ${MIN_LIQ:,.0f}")
                     elif (q.get("h1") or 0) > 200:
                         self._skip(m, "1h > +200%")
                     else:

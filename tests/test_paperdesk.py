@@ -47,8 +47,8 @@ def test_stop_crash_and_filters():
         d.on_migration(m, ts=clock.t)
     for _ in range(40):
         clock.t += 15
-        d.on_prices({"A": q(1.0), "B": q(1.0, liq=5000), "C": q(1.0)})
-    assert "B" not in d.watch and d.stats["skip"]["liquidity < $20k"] == 1
+        d.on_prices({"A": q(1.0), "B": q(1.0, liq=3000), "C": q(1.0)})
+    assert "B" not in d.watch and d.stats["skip"]["liquidity < $5,000"] == 1
     clock.t += 15
     d.on_prices({"A": q(0.83), "C": q(0.5)})  # A dips -> buy; C -50 % -> crash skip
     assert "A" in d.pos and "C" not in d.watch and d.stats["skip"]["crash"] == 1
