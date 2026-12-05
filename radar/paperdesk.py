@@ -245,7 +245,7 @@ async def run(minutes: float):
 def commit_state():
     import subprocess
     cmds = ['git config user.name "klan-radar"', 'git config user.email "klan-radar@users.noreply.github.com"',
-            "git add data/paper.json", 'git commit -m "paper desk state" -q || true',
+            "git add data/paper.json data/telegram_chat.txt", 'git commit -m "paper desk state" -q || true',
             "git pull --rebase -q && git push -q || true"]
     for c in cmds:
         subprocess.run(c, shell=True, timeout=120)

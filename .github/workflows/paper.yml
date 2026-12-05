@@ -40,7 +40,7 @@ jobs:
         run: |
           git config user.name "klan-radar"
           git config user.email "klan-radar@users.noreply.github.com"
-          git add data/paper.json || true
+          git add data/paper.json data/telegram_chat.txt || true
           git commit -m "paper desk state $(date -u +%FT%TZ)" || true
           for i in 1 2 3; do git pull --rebase && git push && break; sleep 10; done
       - name: Start next run

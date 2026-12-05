@@ -14,6 +14,11 @@ def _discover_chat(token: str) -> str | None:
     global _chat_cache
     if _chat_cache:
         return _chat_cache
+    from pathlib import Path
+    saved = Path("data/telegram_chat.txt")
+    if saved.exists() and saved.read_text().strip():
+        _chat_cache = saved.read_text().strip()
+        return _chat_cache
     try:
         r = requests.get(f"https://api.telegram.org/bot{token}/getUpdates", timeout=30).json()
         if not r.get("ok"):
@@ -24,6 +29,8 @@ def _discover_chat(token: str) -> str | None:
             c = ((u.get("message") or {}).get("chat") or {})
             if c.get("type") == "private" and c.get("id"):
                 _chat_cache = str(c["id"])
+                saved.parent.mkdir(exist_ok=True)
+                saved.write_text(_chat_cache)          # Telegram forgets /start after 24 h
                 return _chat_cache
     except Exception:
         pass
