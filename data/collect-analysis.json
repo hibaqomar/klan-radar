@@ -1,5 +1,50 @@
 {
- "ready": false,
- "coins": 536,
- "need": 600
+ "ready": true,
+ "coins": 656,
+ "train": 393,
+ "test": 263,
+ "base_rate": 0.017811704834605598,
+ "smart": [
+  "27HFmP7ccLadGswvQfvea4o3juLw75cPF4V6jWpHM3MX",
+  "29C1ceWL2J65dQFJB2HvgnN9j1N1GapUW2kRuNnZNYxR",
+  "3wySUKHiD15kUD7sunNe1FQpogv2FK7Tw7TzSJyC9Ft8",
+  "4yUwV2JMAA6Fvv1hD72quPfExXz2ViE1CZse7UWcCAM5",
+  "5YxQFdt3Tr9zJLvkFccqXVUwhdTWJQc1fFg2YPbxvxeD",
+  "6tzxp6U9kjg3sXfaCNmBFE3UYsGFrhbLe8ebewBbqnWD",
+  "7NNzakXLFv2VfhUuoZ9i4Uy4f63BDJcR96tMCucXa6KL",
+  "A7hAgCzFw14fejgCp387JUJRMNyz4j89JKnhtKU8piqW",
+  "BueZVEx2XmtivhG8wP1snYdrftsMqGCRcQ3t9npP8bd7",
+  "EAN7utdjyxhKVaqA69DRyxW5ffBhnidRZfifmfhwUgPm",
+  "Fn9n3ftUzjhcmoLwXbTqJdATzamCp3xPEu4LmLSS8ELr",
+  "Fs9RN3wAsuJKPbTmtX5eek1bhW5krNH8RkQxkFAtgNfR",
+  "Fso3Ggq2Um1pQT6Uzq8wDicgRh62vANYZUT8uqJd2fXh",
+  "GXPFM2caqTtQYC2cJ5yJRi9VDkpsYZXzYdwYpGnLmtDL",
+  "H9SaZazTkfFYgqXoEYDzfQNVLnDLph7C65BB4vX9c9Sw"
+ ],
+ "by_k": {
+  "1": {
+   "signals": 20,
+   "hit_peak": 0.25,
+   "median_24h": -0.04879950980392156,
+   "mean_24h": 2.0703868036982285
+  },
+  "2": {
+   "signals": 19,
+   "hit_peak": 0.2631578947368421,
+   "median_24h": -0.04879950980392156,
+   "mean_24h": 2.1810049401804648
+  },
+  "3": {
+   "signals": 17,
+   "hit_peak": 0.23529411764705882,
+   "median_24h": -0.04879950980392156,
+   "mean_24h": 1.674316150048512
+  }
+ },
+ "baseline_test": {
+  "n": 263,
+  "hit_peak": 0.026615969581749048,
+  "median_24h": -0.04879950980392156,
+  "mean_24h": 0.19786504927121146
+ }
 }
