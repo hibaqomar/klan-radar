@@ -16,6 +16,10 @@ def _discover_chat(token: str) -> str | None:
         return _chat_cache
     try:
         r = requests.get(f"https://api.telegram.org/bot{token}/getUpdates", timeout=30).json()
+        if not r.get("ok"):
+            print(f"[telegram] getUpdates feilet: {r.get('error_code')} {r.get('description')}")
+        else:
+            print(f"[telegram] getUpdates ok, {len(r.get('result') or [])} meldinger til boten")
         for u in reversed(r.get("result") or []):
             c = ((u.get("message") or {}).get("chat") or {})
             if c.get("type") == "private" and c.get("id"):
