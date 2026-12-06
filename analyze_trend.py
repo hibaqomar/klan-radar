@@ -58,12 +58,13 @@ def make_breakout(enter, exit_):
 
 def backtest(cl, rule, days, coins):
     """rule(coin, px, d) -> bool. Returns list of (day, daily portfolio return) and avg exposure."""
-    n = len(coins)
     w_prev = {c: 0.0 for c in coins}
     rets, expo = [], []
     signal = {}
     for d in days:
         # position for day d was decided at close of d-2 (signal) -> set at close d-1 -> earns d-1 -> d
+        live = [c for c in coins if cl[c].get(d - 2) is not None]          # coins that existed then
+        n = max(len(live), 1)
         w = {c: (1.0 / n if signal.get((c, d - 2)) else 0.0) for c in coins}
         r = 0.0
         for c in coins:
@@ -146,6 +147,25 @@ def main(path="data/majors.json.gz"):
                 rb, eb = backtest(btc, rule, days, ["BTC"])
                 print(f"  {'  (BTC only)':22s} {fmt(metrics(rb), eb)}")
         print()
+    print("=== Robustness: single assets, every rule, ALL 2019-now (and 2023-now) ===")
+    for coin in ("BTC", "ETH", "SOL"):
+        one = {coin: cl[coin]}
+        a, b = periods["ALL 2019-now"]
+        bh = metrics(buy_hold(one, list(range(a, b)), [coin]))
+        bh2 = metrics(buy_hold(one, list(range(*periods["2023-now"])), [coin]))
+        print(f"  {coin} buy & hold        Sharpe {bh['Sharpe']:.2f} CAGR {bh['CAGR']:+.0%} maxDD {bh['maxDD']:+.0%} | 2023-now Sharpe {bh2['Sharpe']:.2f} maxDD {bh2['maxDD']:+.0%}")
+        for name, rule in rules.items():
+            if name.startswith("breakout"):
+                e, x = map(int, name.split()[1].split("/"))
+                rule = (lambda f: lambda c, px, d: f(px, d, c))(make_breakout(e, x))
+            r, ex = backtest(one, rule, list(range(a, b)), [coin])
+            m = metrics(r)
+            if name.startswith("breakout"):
+                e, x = map(int, name.split()[1].split("/"))
+                rule = (lambda f: lambda c, px, d: f(px, d, c))(make_breakout(e, x))
+            m2 = metrics(backtest(one, rule, list(range(*periods["2023-now"])), [coin])[0])
+            print(f"    {name:18s} Sharpe {m['Sharpe']:.2f} CAGR {m['CAGR']:+.0%} maxDD {m['maxDD']:+.0%} invested {ex:.0%} | "
+                  f"2023-now Sharpe {m2['Sharpe']:.2f} maxDD {m2['maxDD']:+.0%}")
 
 
 if __name__ == "__main__":
