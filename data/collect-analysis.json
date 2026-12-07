@@ -1,9 +1,9 @@
 {
  "ready": true,
- "coins": 1088,
- "train": 652,
- "test": 436,
- "base_rate": 0.019938650306748466,
+ "coins": 1208,
+ "train": 724,
+ "test": 484,
+ "base_rate": 0.020718232044198894,
  "smart": [
   "27HFmP7ccLadGswvQfvea4o3juLw75cPF4V6jWpHM3MX",
   "29C1ceWL2J65dQFJB2HvgnN9j1N1GapUW2kRuNnZNYxR",
@@ -19,9 +19,12 @@
   "9T3CTt2Ve3DXauyKBSD3NWngucc4oJe5ntBuDgfhpaGu",
   "A3cm36KqisUXVTSRCK6VQ7kvXLene4gsbQedhcd5MujQ",
   "A7hAgCzFw14fejgCp387JUJRMNyz4j89JKnhtKU8piqW",
+  "AG3EgVHMqPzGnTkGz3nNXvB3ZEEGWHeHNJWq7jhi1W4d",
   "BWNNnhN6id5j71h5wfkzmXjnV2fgF9zA61FqGJJjnakw",
   "BueZVEx2XmtivhG8wP1snYdrftsMqGCRcQ3t9npP8bd7",
+  "DrcDxWxLi3i7Yd7cTyCyd44DE7pwS9BvFxSsPx1c7XTv",
   "EAN7utdjyxhKVaqA69DRyxW5ffBhnidRZfifmfhwUgPm",
+  "EHAAiTxcdDwQ3U4bU6YcMsQGaekdzLS3B5SmYo46kJtL",
   "Eh7hTLi6iMbT55jAEYVgtN5QaSb6z9Ytzwxs2LGG5qg4",
   "FTWZCDopxMRv8fkbN9QAy751AxiR1YA4KkhXc7er2Q7F",
   "Fn9n3ftUzjhcmoLwXbTqJdATzamCp3xPEu4LmLSS8ELr",
@@ -32,28 +35,28 @@
  ],
  "by_k": {
   "1": {
-   "signals": 31,
-   "hit_peak": 0.12903225806451613,
+   "signals": 34,
+   "hit_peak": 0.08823529411764706,
    "median_24h": -0.04879950980392156,
-   "mean_24h": 1.0872316081876496
+   "mean_24h": 0.6962638906836383
   },
   "2": {
-   "signals": 30,
-   "hit_peak": 0.13333333333333333,
+   "signals": 34,
+   "hit_peak": 0.08823529411764706,
    "median_24h": -0.04879950980392156,
-   "mean_24h": 1.1245179214427132
+   "mean_24h": 0.6962638906836383
   },
   "3": {
-   "signals": 30,
-   "hit_peak": 0.13333333333333333,
+   "signals": 34,
+   "hit_peak": 0.08823529411764706,
    "median_24h": -0.04879950980392156,
-   "mean_24h": 1.1245179214427132
+   "mean_24h": 0.6962638906836383
   }
  },
  "baseline_test": {
-  "n": 436,
-  "hit_peak": 0.013761467889908258,
+  "n": 484,
+  "hit_peak": 0.010330578512396695,
   "median_24h": -0.04879950980392156,
-  "mean_24h": 0.03961846529677936
+  "mean_24h": 0.01157017179519583
  }
 }
