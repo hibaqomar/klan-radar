@@ -12,7 +12,7 @@ on:
       cmd:
         description: "research-solana, collect, collect-analyze, research (Elysium), test-telegram, discover, poll eller report"
         type: choice
-        options: [majors, majors-dry, dipbot, dipbot-dry, revival, surge-cg, surge-collect, coinfeat-prices, coinfeat, copytrade, probe-sol, research-solana, collect, collect-analyze, research, test-telegram, discover, poll, report]
+        options: [winwallets, winwallets-dry, majors, majors-dry, dipbot, dipbot-dry, revival, surge-cg, surge-collect, coinfeat-prices, coinfeat, copytrade, probe-sol, research-solana, collect, collect-analyze, research, test-telegram, discover, poll, report]
         default: research-solana
 
 concurrency:
