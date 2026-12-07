@@ -24,7 +24,7 @@ from . import telegram
 STATE = Path("data/paper.json")
 WS = "wss://pumpportal.fun/api/data"
 POLL_S = 15
-MIN_LIQ = 5000      # the backtest (+3 %/trade) used no liquidity gate; $20k (his prompt) skipped 85 % live
+MIN_LIQ = 10000     # live: the -100 % losses came from ~$1k pools; $20k skipped 85 %
 SLIP = 1.0
 
 
@@ -43,8 +43,10 @@ def dex_link(m):
 
 
 class Desk:
-    def __init__(self, state: dict | None = None, send=telegram.send, now=time.time):
+    def __init__(self, state: dict | None = None, send=telegram.send, now=time.time, gated=False, label="PAPER"):
         s = state or {}
+        self.gated, self.label = gated, label
+        self.heat = s.get("heat", {"state": None, "value": None, "ts": 0})
         self.bank = s.get("bank", 36.42)
         self.start_bank = s.get("start_bank", 36.42)
         self.watch = s.get("watch", {})           # mint -> {t0, hist:[[ts,price]], passed, sym}
@@ -54,7 +56,7 @@ class Desk:
         self.send, self.now = send, now
 
     def dump(self):
-        return {"bank": round(self.bank, 4), "start_bank": self.start_bank, "watch": self.watch, "pos": self.pos,
+        return {"bank": round(self.bank, 4), "start_bank": self.start_bank, "heat": self.heat, "watch": self.watch, "pos": self.pos,
                 "closed": self.closed[-500:], "stats": self.stats, "updated": int(self.now())}
 
     # ---- events
@@ -111,6 +113,9 @@ class Desk:
     # ---- trading (paper)
     def _buy(self, m, q, hi10):
         self.watch.pop(m, None)
+        if self.gated and self.heat.get("state") != "HOT":
+            self.stats["skip"]["market cold"] = self.stats["skip"].get("market cold", 0) + 1
+            return
         free = self.bank
         size = min(free * 0.12, 50.0, (q.get("liq") or 0) * 0.02)
         if size < 2:
@@ -122,8 +127,10 @@ class Desk:
         tokens = (size - fee) / fill
         self.bank -= size
         self.pos[m] = {"sym": q.get("sym") or m[:6], "t": self.now(), "entry": fill, "cost": size, "tokens": tokens,
-                       "peak": fill, "tp": False, "liq0": q.get("liq") or 0, "got": 0.0}
-        self.send(f"PAPER · Bought {self.pos[m]['sym']} · ${size:.2f} ({size / free:.0%} of cash)\n"
+                       "peak": fill, "tp": False, "liq0": q.get("liq") or 0, "got": 0.0,
+                       "feat": {"liq": round(q.get("liq") or 0), "h1": q.get("h1"), "dip": round(q["price"] / hi10 - 1, 3),
+                                "heat": self.heat.get("state"), "heat_v": self.heat.get("value")}}
+        self.send(f"{self.label} · Bought {self.pos[m]['sym']} · ${size:.2f} ({size / free:.0%} of cash)\n"
                   f"dip {q['price'] / hi10 - 1:+.0%} from 10-min high · liq ${q.get('liq', 0):,.0f}\n{dex_link(m)}")
 
     def _sell(self, m, ps, price, frac, why):
@@ -137,13 +144,13 @@ class Desk:
         if frac >= 1 or ps["tokens"] <= 1e-12:
             pnl = ps["got"] - ps["cost"]
             self.closed.append({"mint": m, "sym": ps["sym"], "t_in": ps["t"], "t_out": self.now(), "cost": ps["cost"],
-                                "got": round(ps["got"], 4), "pnl": round(pnl, 4), "why": why})
+                                "got": round(ps["got"], 4), "pnl": round(pnl, 4), "why": why, "feat": ps.get("feat")})
             del self.pos[m]
-            self.send(f"PAPER · {'Stopped' if why == 'stop' else 'Sold'} {ps['sym']} · {why} · "
+            self.send(f"{self.label} · {'Stopped' if why == 'stop' else 'Sold'} {ps['sym']} · {why} · "
                       f"{'+' if pnl >= 0 else '-'}${abs(pnl):.2f} ({pnl / ps['cost']:+.0%})\n"
                       f"Bank ${self.bank:.2f} (start ${self.start_bank:.2f})\n{dex_link(m)}")
         else:
-            self.send(f"PAPER · Took profit on {ps['sym']} · sold 50% at 2x · +${net - ps['cost'] / 2:.2f}\n{dex_link(m)}")
+            self.send(f"{self.label} · Took profit on {ps['sym']} · sold 50% at 2x · +${net - ps['cost'] / 2:.2f}\n{dex_link(m)}")
 
     def _manage(self, m, ps, q):
         p, e = q["price"], ps["entry"]
@@ -164,10 +171,30 @@ class Desk:
         c = self.closed
         wins = sum(1 for x in c if x["pnl"] > 0)
         open_val = sum(ps["cost"] for ps in self.pos.values())
-        return (f"PAPER desk · bank ${self.bank:.2f} + ${open_val:.2f} in {len(self.pos)} open "
+        return (f"{self.label} · market {self.heat.get('state')} ({(self.heat.get('value') or 0):+.1%} meme 7d) · bank ${self.bank:.2f} + ${open_val:.2f} in {len(self.pos)} open "
                 f"(start ${self.start_bank:.2f})\nclosed {len(c)} trades, {wins} winners, "
                 f"total {sum(x['pnl'] for x in c):+.2f} $ · graduations seen {self.stats['seen']}\n"
                 f"skips {self.stats['skip']}")
+
+
+def meme_heat():
+    """Median 7-day return of CoinGecko meme coins (top 1000 by market cap). > 0 = HOT."""
+    vals = []
+    for page in (1, 2, 3, 4):
+        try:
+            rows = requests.get("https://api.coingecko.com/api/v3/coins/markets", timeout=30,
+                                params={"vs_currency": "usd", "category": "meme-token", "order": "market_cap_desc",
+                                        "per_page": 250, "page": page, "price_change_percentage": "7d"}).json()
+        except Exception:
+            rows = []
+        vals += [r["price_change_percentage_7d_in_currency"] / 100 for r in rows if isinstance(r, dict)
+                 and r.get("price_change_percentage_7d_in_currency") is not None]
+        time.sleep(7)
+    if len(vals) < 100:
+        return None
+    vals.sort()
+    v = vals[len(vals) // 2]
+    return {"state": "HOT" if v > 0 else "COLD", "value": v, "ts": int(time.time())}
 
 
 def dex_quotes(mints):
@@ -190,12 +217,35 @@ def dex_quotes(mints):
 
 async def run(minutes: float):
     import websockets
-    desk = Desk(json.loads(STATE.read_text()) if STATE.exists() else None)
+    st_all = json.loads(STATE.read_text()) if STATE.exists() else {}
+    if "hot" not in st_all:                                   # migrate old single-desk state
+        st_all = {"hot": None, "shadow": None}
+    desk = Desk(st_all.get("hot"), gated=True, label="PAPER")
+    shadow = Desk(st_all.get("shadow"), send=lambda *_: None, label="SHADOW")
     end = time.time() + minutes * 60
     last_save = last_push = 0
     first = not STATE.exists()
-    if first:
-        telegram.send("PAPER desk started · $36.42 · rule: dip -15% after graduation, 2x half, trail 40%, stop -25%")
+    if first or not st_all.get("hot"):
+        telegram.send("PAPER desk v2 · $36.42 · trades only when meme market is HOT (meme coins up over 7d) · "
+                      "liquidity >= $10k · dip -15%, 2x half, trail 40%, stop -25%")
+
+    def save():
+        STATE.parent.mkdir(exist_ok=True)
+        STATE.write_text(json.dumps({"hot": desk.dump(), "shadow": shadow.dump()}))
+
+    async def heat_loop():
+        while time.time() < end:
+            h = await asyncio.to_thread(meme_heat)
+            if h:
+                changed = desk.heat.get("state") != h["state"]
+                desk.heat = shadow.heat = h
+                print(f"[heat] {h['state']} {h['value']:+.2%}", flush=True)
+                if changed:
+                    telegram.send(f"Memecoin-marked: {h['state']} (median 7d {h['value']:+.1%}). "
+                                  + ("Papirhandel er PÅ." if h["state"] == "HOT" else "Papirhandel venter (logger i skygge)."))
+            nxt = time.time() + 6 * 3600
+            while time.time() < min(nxt, end):          # short sleeps so the run can end on time
+                await asyncio.sleep(30)
 
     async def feed():
         while time.time() < end:
@@ -210,6 +260,7 @@ async def run(minutes: float):
                         m = msg.get("mint")
                         if m and (msg.get("txType") in (None, "migrate", "migration")):
                             desk.on_migration(m)
+                            shadow.on_migration(m)
                         if time.time() >= end:
                             return
             except Exception as e:
@@ -219,27 +270,29 @@ async def run(minutes: float):
     async def loop():
         nonlocal last_save, last_push
         while time.time() < end:
-            mints = list(desk.watch) + list(desk.pos)
+            mints = sorted(set(desk.watch) | set(desk.pos) | set(shadow.watch) | set(shadow.pos))
             if mints:
                 q = await asyncio.to_thread(dex_quotes, mints)
                 desk.on_prices(q)
+                shadow.on_prices(q)
             if time.time() - last_save > 300:
-                STATE.parent.mkdir(exist_ok=True)
-                STATE.write_text(json.dumps(desk.dump()))
+                save()
                 last_save = time.time()
                 print(desk.summary(), flush=True)
+                print(shadow.summary(), flush=True)
             day = time.gmtime().tm_yday
             if time.gmtime().tm_hour == 7 and day != desk.stats.get("summary_day"):   # 08:00 Oslo
-                telegram.send(desk.summary())
+                telegram.send(desk.summary() + "\n\n" + shadow.summary())
                 desk.stats["summary_day"] = day
             if os.environ.get("GITHUB_ACTIONS") and time.time() - last_push > 1800:
                 await asyncio.to_thread(commit_state)
                 last_push = time.time()
             await asyncio.sleep(POLL_S)
 
-    await asyncio.gather(feed(), loop())
-    STATE.write_text(json.dumps(desk.dump()))
+    await asyncio.gather(feed(), loop(), heat_loop())
+    save()
     print(desk.summary(), flush=True)
+    print(shadow.summary(), flush=True)
 
 
 def commit_state():

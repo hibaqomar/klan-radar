@@ -48,7 +48,7 @@ def test_stop_crash_and_filters():
     for _ in range(40):
         clock.t += 15
         d.on_prices({"A": q(1.0), "B": q(1.0, liq=3000), "C": q(1.0)})
-    assert "B" not in d.watch and d.stats["skip"]["liquidity < $5,000"] == 1
+    assert "B" not in d.watch and d.stats["skip"]["liquidity < $10,000"] == 1
     clock.t += 15
     d.on_prices({"A": q(0.83), "C": q(0.5)})  # A dips -> buy; C -50 % -> crash skip
     assert "A" in d.pos and "C" not in d.watch and d.stats["skip"]["crash"] == 1
@@ -63,3 +63,20 @@ def test_no_dip_and_fees():
         step(d, clock, "N", 1.0)
     assert d.stats["skip"].get("no dip") == 1
     assert fomo_fee(3) == 0.10 and abs(fomo_fee(10) - 0.2) < 1e-9 and fomo_fee(100) == 0.95
+
+
+def test_gate_blocks_when_cold_and_allows_when_hot():
+    msgs, clock = [], Clock()
+    d = Desk(send=msgs.append, now=clock, gated=True)
+    d.heat = {"state": "COLD", "value": -0.05, "ts": 0}
+    d.on_migration("G", ts=clock.t)
+    for _ in range(40):
+        step(d, clock, "G", 1.0)
+    step(d, clock, "G", 0.84)
+    assert "G" not in d.pos and d.stats["skip"]["market cold"] == 1
+    d.heat = {"state": "HOT", "value": 0.03, "ts": 0}
+    d.on_migration("H", ts=clock.t)
+    for _ in range(40):
+        step(d, clock, "H", 1.0)
+    step(d, clock, "H", 0.84)
+    assert "H" in d.pos and d.pos["H"]["feat"]["heat"] == "HOT"
