@@ -129,7 +129,8 @@ class Desk:
         self.pos[m] = {"sym": q.get("sym") or m[:6], "t": self.now(), "entry": fill, "cost": size, "tokens": tokens,
                        "peak": fill, "tp": False, "liq0": q.get("liq") or 0, "got": 0.0,
                        "feat": {"liq": round(q.get("liq") or 0), "h1": q.get("h1"), "dip": round(q["price"] / hi10 - 1, 3),
-                                "heat": self.heat.get("state"), "heat_v": self.heat.get("value")}}
+                                "heat": self.heat.get("state"), "heat_v": self.heat.get("value"),
+                                "pulse": getattr(self, "pulse", None)}}
         self.send(f"{self.label} · Bought {self.pos[m]['sym']} · ${size:.2f} ({size / free:.0%} of cash)\n"
                   f"dip {q['price'] / hi10 - 1:+.0%} from 10-min high · liq ${q.get('liq', 0):,.0f}\n{dex_link(m)}")
 
@@ -177,6 +178,60 @@ class Desk:
                 f"skips {self.stats['skip']}")
 
 
+class PumpPulse:
+    """pump.fun-specific heat, logged only: graduations per day vs the prior 14-day average, and the share
+    of graduates that reach 2x within 6 h after the price 10 min after graduation."""
+
+    def __init__(self, state=None, now=time.time):
+        s = state or {}
+        self.now = now
+        self.days = s.get("days", {})          # "yday" -> [graduations, tracked, hit2x]
+        self.track = s.get("track", {})        # mint -> [t0, p0, peak]
+
+    def dump(self):
+        keep = sorted(self.days)[-60:]
+        return {"days": {k: self.days[k] for k in keep}, "track": self.track}
+
+    def _day(self, t):
+        return str(int(t // 86400))
+
+    def on_migration(self, mint):
+        d = self.days.setdefault(self._day(self.now()), [0, 0, 0])
+        d[0] += 1
+        self.track[mint] = [self.now(), None, None]
+
+    def mints(self):
+        return list(self.track)
+
+    def on_prices(self, quotes):
+        now = self.now()
+        for m, tr in list(self.track.items()):
+            t0, p0, peak = tr
+            q = quotes.get(m)
+            age = now - t0
+            if p0 is None:
+                if age >= 600 and q and q.get("price"):
+                    tr[1] = tr[2] = q["price"]
+                elif age > 3600:
+                    del self.track[m]
+                continue
+            if q and q.get("price"):
+                tr[2] = max(peak, q["price"])
+            if age >= 600 + 6 * 3600:
+                d = self.days.setdefault(self._day(t0), [0, 0, 0])
+                d[1] += 1
+                d[2] += tr[2] >= 2 * p0
+                del self.track[m]
+
+    def snapshot(self):
+        today = int(self.now() // 86400)
+        y = self.days.get(str(today - 1))
+        prev = [self.days[str(today - 1 - k)][0] for k in range(1, 15) if str(today - 1 - k) in self.days]
+        g_ratio = (y[0] / (sum(prev) / len(prev))) if y and len(prev) >= 3 else None
+        hit = (y[2] / y[1]) if y and y[1] >= 20 else None
+        return {"grads_yday": y[0] if y else None, "grads_vs_14d": g_ratio, "share_2x_yday": hit}
+
+
 def meme_heat():
     """Median 7-day return of CoinGecko meme coins (top 1000 by market cap). > 0 = HOT."""
     vals = []
@@ -222,6 +277,7 @@ async def run(minutes: float):
         st_all = {"hot": None, "shadow": None}
     desk = Desk(st_all.get("hot"), gated=True, label="PAPER")
     shadow = Desk(st_all.get("shadow"), send=lambda *_: None, label="SHADOW")
+    pulse = PumpPulse(st_all.get("pulse"))
     end = time.time() + minutes * 60
     last_save = last_push = 0
     first = not STATE.exists()
@@ -231,7 +287,7 @@ async def run(minutes: float):
 
     def save():
         STATE.parent.mkdir(exist_ok=True)
-        STATE.write_text(json.dumps({"hot": desk.dump(), "shadow": shadow.dump()}))
+        STATE.write_text(json.dumps({"hot": desk.dump(), "shadow": shadow.dump(), "pulse": pulse.dump()}))
 
     async def heat_loop():
         while time.time() < end:
@@ -261,6 +317,7 @@ async def run(minutes: float):
                         if m and (msg.get("txType") in (None, "migrate", "migration")):
                             desk.on_migration(m)
                             shadow.on_migration(m)
+                            pulse.on_migration(m)
                         if time.time() >= end:
                             return
             except Exception as e:
@@ -270,11 +327,14 @@ async def run(minutes: float):
     async def loop():
         nonlocal last_save, last_push
         while time.time() < end:
-            mints = sorted(set(desk.watch) | set(desk.pos) | set(shadow.watch) | set(shadow.pos))
+            mints = sorted(set(desk.watch) | set(desk.pos) | set(shadow.watch) | set(shadow.pos) | set(pulse.mints()))
             if mints:
                 q = await asyncio.to_thread(dex_quotes, mints)
+                pv = pulse.snapshot()
+                desk.pulse = shadow.pulse = pv
                 desk.on_prices(q)
                 shadow.on_prices(q)
+                pulse.on_prices(q)
             if time.time() - last_save > 300:
                 save()
                 last_save = time.time()
@@ -282,7 +342,11 @@ async def run(minutes: float):
                 print(shadow.summary(), flush=True)
             day = time.gmtime().tm_yday
             if time.gmtime().tm_hour == 7 and day != desk.stats.get("summary_day"):   # 08:00 Oslo
-                telegram.send(desk.summary() + "\n\n" + shadow.summary())
+                pv = pulse.snapshot()
+                telegram.send(desk.summary() + "\n\n" + shadow.summary() +
+                              f"\n\npump.fun i går: {pv['grads_yday']} graduations "
+                              f"({'%.2fx' % pv['grads_vs_14d'] if pv['grads_vs_14d'] else '–'} av 14-d snitt), "
+                              f"andel som nådde 2x: {('%.0f%%' % (100 * pv['share_2x_yday'])) if pv['share_2x_yday'] is not None else '–'}")
                 desk.stats["summary_day"] = day
             if os.environ.get("GITHUB_ACTIONS") and time.time() - last_push > 1800:
                 await asyncio.to_thread(commit_state)

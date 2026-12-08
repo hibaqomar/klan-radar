@@ -80,3 +80,19 @@ def test_gate_blocks_when_cold_and_allows_when_hot():
         step(d, clock, "H", 1.0)
     step(d, clock, "H", 0.84)
     assert "H" in d.pos and d.pos["H"]["feat"]["heat"] == "HOT"
+
+
+def test_pump_pulse_counts_and_2x_share():
+    from radar.paperdesk import PumpPulse
+    clock = Clock()
+    clock.t = 86400 * 100 + 10
+    p = PumpPulse(now=clock)
+    for m in ("a", "b"):
+        p.on_migration(m)
+    clock.t += 700
+    p.on_prices({"a": q(1.0), "b": q(1.0)})          # p0 set at age >= 10 min
+    clock.t += 3600
+    p.on_prices({"a": q(2.5), "b": q(1.1)})
+    clock.t += 6 * 3600
+    p.on_prices({"a": q(1.0), "b": q(1.0)})          # finalize
+    assert p.days[str(100)] == [2, 2, 1] and not p.track
