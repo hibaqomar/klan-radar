@@ -69,6 +69,11 @@ class Desk:
     def _skip(self, mint, why):
         self.stats["skip"][why] = self.stats["skip"].get(why, 0) + 1
         self.watch.pop(mint, None)
+        r = self.stats.setdefault("reasons", {})            # why each graduate was skipped (for winner post-mortems)
+        r[mint] = why
+        if len(r) > 4000:
+            for k in list(r)[:1000]:
+                del r[k]
 
     def on_prices(self, quotes: dict):
         """quotes: mint -> {price, liq, h1, sym}"""
@@ -187,10 +192,11 @@ class PumpPulse:
         self.now = now
         self.days = s.get("days", {})          # "yday" -> [graduations, tracked, hit2x]
         self.track = s.get("track", {})        # mint -> [t0, p0, peak]
+        self.outcomes = s.get("outcomes", {})  # mint -> [t0, peak multiple in 6 h]
 
     def dump(self):
         keep = sorted(self.days)[-60:]
-        return {"days": {k: self.days[k] for k in keep}, "track": self.track}
+        return {"days": {k: self.days[k] for k in keep}, "track": self.track, "outcomes": self.outcomes}
 
     def _day(self, t):
         return str(int(t // 86400))
@@ -221,6 +227,10 @@ class PumpPulse:
                 d = self.days.setdefault(self._day(t0), [0, 0, 0])
                 d[1] += 1
                 d[2] += tr[2] >= 2 * p0
+                self.outcomes[m] = [int(t0), round(tr[2] / p0, 3)]   # peak multiple within 6 h of the 10-min price
+                if len(self.outcomes) > 4000:
+                    for k in list(self.outcomes)[:1000]:
+                        del self.outcomes[k]
                 del self.track[m]
 
     def snapshot(self):
