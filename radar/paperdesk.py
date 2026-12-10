@@ -43,9 +43,10 @@ def dex_link(m):
 
 
 class Desk:
-    def __init__(self, state: dict | None = None, send=telegram.send, now=time.time, gated=False, label="PAPER"):
+    def __init__(self, state: dict | None = None, send=telegram.send, now=time.time, gated=False, label="PAPER",
+                 fixed_size: float | None = None):
         s = state or {}
-        self.gated, self.label = gated, label
+        self.gated, self.label, self.fixed_size = gated, label, fixed_size
         self.heat = s.get("heat", {"state": None, "value": None, "ts": 0})
         self.bank = s.get("bank", 36.42)
         self.start_bank = s.get("start_bank", 36.42)
@@ -120,12 +121,18 @@ class Desk:
         self.watch.pop(m, None)
         if self.gated and self.heat.get("state") != "HOT":
             self.stats["skip"]["market cold"] = self.stats["skip"].get("market cold", 0) + 1
+            self.stats.setdefault("reasons", {})[m] = "market cold"
             return
         free = self.bank
-        size = min(free * 0.12, 50.0, (q.get("liq") or 0) * 0.02)
+        if self.fixed_size:                       # shadow: same stake every time so measurement never stops
+            size = min(self.fixed_size, (q.get("liq") or 0) * 0.02)
+        else:
+            size = min(free * 0.12, 50.0, (q.get("liq") or 0) * 0.02)
         if size < 2:
             self.stats["skip"]["under $2"] = self.stats["skip"].get("under $2", 0) + 1
+            self.stats.setdefault("reasons", {})[m] = "under $2"
             return
+        self.stats.setdefault("reasons", {})[m] = "bought"
         size = round(size, 2)
         fill = q["price"] * (1 + SLIP / 100)
         fee = fomo_fee(size)
@@ -286,7 +293,7 @@ async def run(minutes: float):
     if "hot" not in st_all:                                   # migrate old single-desk state
         st_all = {"hot": None, "shadow": None}
     desk = Desk(st_all.get("hot"), gated=True, label="PAPER")
-    shadow = Desk(st_all.get("shadow"), send=lambda *_: None, label="SHADOW")
+    shadow = Desk(st_all.get("shadow"), send=lambda *_: None, label="SHADOW", fixed_size=4.37)
     pulse = PumpPulse(st_all.get("pulse"))
     end = time.time() + minutes * 60
     last_save = last_push = 0

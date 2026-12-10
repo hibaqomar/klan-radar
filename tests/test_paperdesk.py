@@ -96,3 +96,14 @@ def test_pump_pulse_counts_and_2x_share():
     clock.t += 6 * 3600
     p.on_prices({"a": q(1.0), "b": q(1.0)})          # finalize
     assert p.days[str(100)] == [2, 2, 1] and not p.track
+
+
+def test_shadow_fixed_size_keeps_trading_when_bank_low():
+    msgs, clock = [], Clock()
+    d = Desk(send=msgs.append, now=clock, fixed_size=4.37)
+    d.bank = 5.0
+    d.on_migration("S", ts=clock.t)
+    for _ in range(40):
+        step(d, clock, "S", 1.0)
+    step(d, clock, "S", 0.84)
+    assert "S" in d.pos and abs(d.pos["S"]["cost"] - 4.37) < 1e-9 and d.stats["reasons"]["S"] == "bought"
