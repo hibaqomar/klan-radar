@@ -270,3 +270,12 @@ dipbot:                         # test av «Grok desk»-regelen (kjøp −15 % d
   seed: 21
   path: data/dipbot.json.gz
   budget_min: 300
+
+dipbot5:                        # 5-min candles, ~3.5 days per coin: tests second-leg / breakout rules
+  min_age_days: 4
+  max_age_days: 18
+  sample: 2500
+  seed: 55
+  aggregate: 5
+  path: data/dipbot5.json.gz
+  budget_min: 310

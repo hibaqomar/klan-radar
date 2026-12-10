@@ -66,7 +66,7 @@ def run(cfg: dict, key: str, log=_log):
         if pool:
             try:
                 j = g.get(f"/networks/solana/pools/{pool}/ohlcv/minute",
-                          {"aggregate": 1, "limit": 1000, "before_timestamp": grad + 1000 * 60, "currency": "usd"})
+                          {"aggregate": int(r.get("aggregate", 1)), "limit": 1000, "before_timestamp": grad + 1000 * 60 * int(r.get("aggregate", 1)), "currency": "usd"})
                 rows = (((j.get("data") or {}).get("attributes") or {}).get("ohlcv_list")) or []
                 cs = sorted([int(x[0]), *(float(f"{v:.6g}") for v in x[1:6])] for x in rows if int(x[0]) >= grad - 120)
             except Exception as e:

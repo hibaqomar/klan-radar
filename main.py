@@ -499,7 +499,7 @@ def run_collect(cfg: dict, analyze_only: bool = False) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["poll", "loop", "report", "discover", "research", "research-solana", "collect", "collect-analyze", "test-telegram", "probe-sol", "copytrade", "coinfeat", "coinfeat-prices", "surge-collect", "surge-cg", "revival", "dipbot", "majors", "winwallets"])
+    ap.add_argument("cmd", choices=["poll", "loop", "report", "discover", "research", "research-solana", "collect", "collect-analyze", "test-telegram", "probe-sol", "copytrade", "coinfeat", "coinfeat-prices", "surge-collect", "surge-cg", "revival", "dipbot", "dipbot5", "majors", "winwallets"])
     ap.add_argument("--every", type=int, default=60, help="sekunder mellom runder (loop)")
     args = ap.parse_args()
     cfg = load_cfg()
@@ -524,8 +524,10 @@ def main() -> None:
     elif args.cmd == "majors":
         from radar import majors
         majors.run()
-    elif args.cmd == "dipbot":
+    elif args.cmd in ("dipbot", "dipbot5"):
         from radar import dipbot
+        if args.cmd == "dipbot5":
+            cfg["dipbot"] = cfg["dipbot5"]
         if os.environ.get("DRY_RUN"):
             cfg["dipbot"]["budget_min"] = 6
             cfg["dipbot"]["sample"] = 60
