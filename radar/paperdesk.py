@@ -133,6 +133,7 @@ class Desk:
             self.stats.setdefault("reasons", {})[m] = "under $2"
             return
         self.stats.setdefault("reasons", {})[m] = "bought"
+        self.stats["last_buy"], self.stats["seen_at_buy"] = self.now(), self.stats["seen"]
         size = round(size, 2)
         fill = q["price"] * (1 + SLIP / 100)
         fee = fomo_fee(size)
@@ -179,6 +180,19 @@ class Desk:
             return self._sell(m, ps, p, 1.0, "trail 40%")
         if not ps["tp"] and self.now() - ps["t"] >= 3 * 3600 and p < e * 1.05:
             return self._sell(m, ps, p, 1.0, "dead money (3h)")
+
+    def health(self, hours=6, min_seen=30):
+        """Watchdog: a desk that should trade but has bought nothing for `hours` while >= min_seen graduates passed by."""
+        if self.gated and self.heat.get("state") != "HOT":
+            return None
+        last = self.stats.get("last_buy") or self.stats.setdefault("watch_since", self.now())
+        new = self.stats["seen"] - self.stats.get("seen_at_buy", self.stats.setdefault("seen_at_watch", self.stats["seen"]))
+        if self.now() - last >= hours * 3600 and new >= min_seen and self.now() - self.stats.get("warned", 0) >= hours * 3600:
+            self.stats["warned"] = self.now()
+            top = sorted(self.stats["skip"].items(), key=lambda kv: -kv[1])[:3]
+            return (f"⚠️ {self.label}: ingen kjøp på {(self.now() - last) / 3600:.0f} t, {new} graduates sett. "
+                    f"Vanligste skip: {', '.join(f'{k} {v}' for k, v in top)}")
+        return None
 
     def summary(self):
         c = self.closed
@@ -357,6 +371,11 @@ async def run(minutes: float):
                 last_save = time.time()
                 print(desk.summary(), flush=True)
                 print(shadow.summary(), flush=True)
+            for d_ in (desk, shadow):
+                w = d_.health()
+                if w:
+                    print(w, flush=True)
+                    telegram.send(w)
             day = time.gmtime().tm_yday
             if time.gmtime().tm_hour == 7 and day != desk.stats.get("summary_day"):   # 08:00 Oslo
                 pv = pulse.snapshot()

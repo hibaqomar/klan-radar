@@ -107,3 +107,16 @@ def test_shadow_fixed_size_keeps_trading_when_bank_low():
         step(d, clock, "S", 1.0)
     step(d, clock, "S", 0.84)
     assert "S" in d.pos and abs(d.pos["S"]["cost"] - 4.37) < 1e-9 and d.stats["reasons"]["S"] == "bought"
+
+
+def test_health_watchdog_flags_silent_desk():
+    from radar.paperdesk import Desk
+    clock = [1000.0]
+    d = Desk(send=lambda *_: None, now=lambda: clock[0], label="SHADOW", fixed_size=4.37)
+    assert d.health() is None
+    for i in range(40):
+        d.on_migration(f"m{i}")
+    clock[0] += 7 * 3600
+    w = d.health()
+    assert w and "SHADOW" in w and "40" in w
+    assert d.health() is None          # not repeated within 6 h
