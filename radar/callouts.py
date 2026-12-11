@@ -34,9 +34,12 @@ def run(budget_min=60):
     end = time.time() + budget_min * 60
     todo = [k for k, v in src.items() if k not in out and v["ts"] < time.time() - 24 * H - 600]
     print(f"{len(src)} callouts, {len(out)} priced, {len(todo)} to price", flush=True)
-    for k in todo:
+    for n, k in enumerate(todo, 1):
         if time.time() > end:
             break
+        if n % 50 == 0:
+            p.write_text(json.dumps(out))
+            print(f"{n}/{len(todo)} (gecko calls {g.calls}, 429s {g.throttled})", flush=True)
         v = src[k]; m = v["mint"]
         try:
             if m not in pools:
